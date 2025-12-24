@@ -1,5 +1,6 @@
 package com.example.laliga_25_26_borras
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,8 +37,11 @@ class ThirdActivity : ComponentActivity() {
         setContent {
             ThirdActivityContent(
                 db = db,
-                onClasificacion = { /* lógica abrir clasificación */ },
-                onSalir = { finish() }
+                onSalir = {
+                    val intent = Intent(this, MainActivity::class.java)
+                    startActivity(intent)
+                    finish()
+                }
             )
         }
     }
@@ -46,29 +50,24 @@ class ThirdActivity : ComponentActivity() {
 @Composable
 fun ThirdActivityContent(
     db: LigaDatabase,
-    onClasificacion: () -> Unit,
     onSalir: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+
     var jornadas by remember { mutableStateOf<List<Int>>(emptyList()) }
     var jornadaSeleccionada by remember { mutableIntStateOf(1) }
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Función para recargar partidos de la jornada
-    suspend fun cargarPartidosJornada(jornada: Int) {
-        val todos = db.partidoDao().getAllPartidos()
-        partidosPorJornada = todos.filter { it.jornada == jornada }
-    }
-
-    // Cargar jornadas y la primera jornada
+    // Cargar jornadas y partidos
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
         jornadas = jornadasUnicas
         if (jornadasUnicas.isNotEmpty()) {
             jornadaSeleccionada = jornadasUnicas.first()
-            cargarPartidosJornada(jornadaSeleccionada)
+            partidosPorJornada = partidos.filter { it.jornada == jornadaSeleccionada }
         }
     }
 
@@ -130,7 +129,8 @@ fun ThirdActivityContent(
                                     expanded = false
                                     jornadaSeleccionada = j
                                     coroutineScope.launch {
-                                        cargarPartidosJornada(jornadaSeleccionada)
+                                        val todos = db.partidoDao().getAllPartidos()
+                                        partidosPorJornada = todos.filter { it.jornada == j }
                                     }
                                 }
                             )
@@ -145,8 +145,7 @@ fun ThirdActivityContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(partidosPorJornada, key = { it.id }) { partido ->
-                        // Cada tarjeta se recrea con los valores de la BD
+                    items(partidosPorJornada) { partido ->
                         PartidoCard(
                             db = db,
                             partido = partido,
@@ -158,7 +157,11 @@ fun ThirdActivityContent(
                                         golesVisitante
                                     )
                                     db.partidoDao().updateJugado(partido.id, true)
-                                    cargarPartidosJornada(jornadaSeleccionada)
+                                    val todos = db.partidoDao().getAllPartidos()
+                                    withContext(Dispatchers.Main) {
+                                        partidosPorJornada =
+                                            todos.filter { it.jornada == jornadaSeleccionada }
+                                    }
                                 }
                             }
                         )
@@ -187,7 +190,10 @@ fun ThirdActivityContent(
                 }
 
                 Button(
-                    onClick = onClasificacion,
+                    onClick = {
+                        // Abrir nueva activity de clasificación
+                        context.startActivity(Intent(context, ClasificacionActivity::class.java))
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF0066CC),
                         contentColor = Color.White
@@ -203,21 +209,20 @@ fun ThirdActivityContent(
     }
 }
 
+// La tarjeta del partido
 @Composable
 fun PartidoCard(
     db: LigaDatabase,
     partido: Partido,
     onFinalizar: (Int, Int) -> Unit
 ) {
-    // Estados de goles inicializados con valores de la BD
-    var golesLocal by remember(partido.id) { mutableIntStateOf(partido.golesLocal) }
-    var golesVisitante by remember(partido.id) { mutableIntStateOf(partido.golesVisitante) }
+    var golesLocal by remember { mutableStateOf(partido.golesLocal) }
+    var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Cargar equipos asíncronamente
     LaunchedEffect(partido) {
         coroutineScope.launch(Dispatchers.IO) {
             val local = db.equipoDao().getEquipoById(partido.equipoLocalId)

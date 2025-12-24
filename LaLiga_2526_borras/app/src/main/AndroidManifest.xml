@@ -33,6 +33,11 @@
             android:exported="true"
             android:theme="@style/Theme.LaLiga_2526_borras" />
 
+        <activity
+            android:name=".ClasificacionActivity"
+            android:exported="true"
+            android:theme="@style/Theme.LaLiga_2526_borras" />
+
     </application>
 
 </manifest>

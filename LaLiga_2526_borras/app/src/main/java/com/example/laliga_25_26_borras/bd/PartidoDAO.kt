@@ -28,4 +28,7 @@ interface PartidoDao {
 
     @Query("UPDATE partidos SET jugado = :jugado WHERE id = :partidoId")
     suspend fun updateJugado(partidoId: Int, jugado: Boolean)
+
+    @Query("SELECT * FROM partidos WHERE jugado = 1")
+    suspend fun getPartidosJugados(): List<Partido>
 }
