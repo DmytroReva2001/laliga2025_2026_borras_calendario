@@ -29,6 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.bd.Equipo
+import com.example.laliga_25_26_borras.bd.LigaDatabase
+import com.example.laliga_25_26_borras.bd.Partido
+import com.example.laliga_25_26_borras.bd.PartidoDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,7 +59,6 @@ val equipoImages = listOf(
 fun SecondActivityContent() {
     var numEquipos by remember { mutableStateOf(4) }
 
-    // Listas observables de imágenes y nombres
     val imagenesEquipos = remember(numEquipos) {
         mutableStateListOf<Int>().apply { repeat(numEquipos) { add(R.drawable.defaultteam) } }
     }
@@ -60,7 +66,6 @@ fun SecondActivityContent() {
         mutableStateListOf<String>().apply { repeat(numEquipos) { add("") } }
     }
 
-    // Ajuste de tamaño de las listas según numEquipos
     LaunchedEffect(numEquipos) {
         if (imagenesEquipos.size < numEquipos) {
             repeat(numEquipos - imagenesEquipos.size) {
@@ -74,13 +79,13 @@ fun SecondActivityContent() {
             }
         }
 
-        // Asignamos imágenes oficiales si son 20 equipos
         if (numEquipos == 20 && imagenesEquipos.size == 20) {
             equipoImages.forEachIndexed { index, drawable -> imagenesEquipos[index] = drawable }
         }
     }
 
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -142,7 +147,6 @@ fun SecondActivityContent() {
             ) {
                 Button(
                     onClick = {
-                        // Restablecer
                         numEquipos = 4
                         imagenesEquipos.clear()
                         nombresEquipos.clear()
@@ -162,30 +166,33 @@ fun SecondActivityContent() {
 
                 Button(
                     onClick = {
-                        // Crear lista de objetos Equipo a partir de las listas actuales
-                        val listaEquipos = mutableListOf<Equipo>()
-                        for (i in 0 until numEquipos) {
-                            val nombre = nombresEquipos.getOrNull(i) ?: ""
-                            val imagen = imagenesEquipos.getOrNull(i) ?: R.drawable.defaultteam
-                            listaEquipos.add(Equipo(nombre = nombre, logo = imagen))
-                        }
+                        coroutineScope.launch(Dispatchers.IO) {
+                            val db = LigaDatabase.getDatabase(context)
+                            val equipoDao = db.equipoDao()
+                            val partidoDao = db.partidoDao()
 
-                        // Comprobamos que todos los equipos tienen nombre
-                        if (listaEquipos.any { it.nombre.isBlank() }) {
-                            Toast.makeText(
-                                context,
-                                "Todos los equipos deben tener un nombre",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            // Pasar lista de objetos Equipo a ThirdActivity
-                            val intent = Intent(context, ThirdActivity::class.java)
-                            intent.putParcelableArrayListExtra("equipos", ArrayList(listaEquipos))
-                            context.startActivity(intent)
+                            // Crear lista de equipos
+                            val listaEquipos = (0 until numEquipos).map { i ->
+                                Equipo(nombre = nombresEquipos[i], logo = imagenesEquipos[i])
+                            }
 
-                            // Cerrar SecondActivity
-                            if (context is Activity) {
-                                context.finish()
+                            if (listaEquipos.any { it.nombre.isBlank() }) {
+                                launch(Dispatchers.Main) {
+                                    Toast.makeText(context, "Todos los equipos deben tener un nombre", Toast.LENGTH_SHORT).show()
+                                }
+                                return@launch
+                            }
+
+                            equipoDao.insertEquipos(listaEquipos)
+                            val equiposBD = equipoDao.getAllEquipos()
+
+                            // Generar calendario y guardar en BD directamente
+                            generarCalendario(equiposBD, partidoDao)
+
+                            launch(Dispatchers.Main) {
+                                val intent = Intent(context, ThirdActivity::class.java)
+                                context.startActivity(intent)
+                                if (context is Activity) context.finish()
                             }
                         }
                     },
@@ -200,6 +207,35 @@ fun SecondActivityContent() {
             }
         }
     }
+}
+
+private suspend fun generarCalendario(
+    equipos: List<Equipo>,
+    partidoDao: PartidoDao
+) {
+    val partidos = mutableListOf<Partido>()
+
+    for (i in equipos.indices) {
+        for (j in i + 1 until equipos.size) {
+            val equipoA = equipos[i]
+            val equipoB = equipos[j]
+
+            // Ida
+            partidos.add(Partido(equipoLocalId = equipoA.id, equipoVisitanteId = equipoB.id))
+            // Vuelta
+            partidos.add(Partido(equipoLocalId = equipoB.id, equipoVisitanteId = equipoA.id))
+        }
+    }
+
+    partidos.shuffle()
+
+    val partidosPorJornada = equipos.size / 2
+    partidos.forEachIndexed { index, partido ->
+        partido.jornada = (index / partidosPorJornada) + 1
+    }
+
+    // Guardar en BD
+    partidoDao.insertPartidos(partidos)
 }
 
 @Composable

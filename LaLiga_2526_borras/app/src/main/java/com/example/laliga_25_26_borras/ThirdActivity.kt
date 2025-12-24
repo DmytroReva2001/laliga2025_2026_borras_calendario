@@ -1,22 +1,34 @@
 package com.example.laliga_25_26_borras
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.Equipo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.laliga_25_26_borras.R
 
 class ThirdActivity : ComponentActivity() {
 
@@ -25,39 +37,21 @@ class ThirdActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val equipos = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            // API 33+ usa la nueva firma con clase explícita
-            intent.getParcelableArrayListExtra("equipos", Equipo::class.java) ?: arrayListOf()
-        } else {
-            // API < 33 usa la firma antigua (deprecated)
-            @Suppress("DEPRECATION")
-            intent.getParcelableArrayListExtra<Equipo>("equipos") ?: arrayListOf()
-        }
-
         db = LigaDatabase.getDatabase(this)
 
-        // Subir equipos
-        createLiga(equipos)
-
         setContent {
-            // Pasamos la función clearDatabase al Composable
-            ThirdActivityContent(onClearDatabase = { clearDatabase() })
+            ThirdActivityContent(
+                onClearDatabase = { clearDatabase() },
+                onSalir = { finish() },
+                onClasificacion = { /* Lógica de abrir clasificación */ }
+            )
         }
     }
 
-    private fun createLiga(equipos: List<Equipo>) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val equipoDao = db.equipoDao()
-            equipos.forEach { equipo ->
-                equipoDao.insertEquipo(equipo)
-            }
-            print("Se han añadido equipos")
-            // Aquí se podrían generar y subir partidos
-        }
-    }
-
-    // Cambiamos de private a public para poder llamarlo desde el Composable
-    fun clearDatabase() {
+    /**
+     * Borra toda la BD (fin de temporada)
+     */
+    private fun clearDatabase() {
         lifecycleScope.launch(Dispatchers.IO) {
             db.partidoDao().deleteAllPartidos()
             db.equipoDao().deleteAllEquipos()
@@ -66,32 +60,85 @@ class ThirdActivity : ComponentActivity() {
 }
 
 @Composable
-fun ThirdActivityContent(onClearDatabase: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Button(
-            onClick = { onClearDatabase() },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Red,
-                contentColor = Color.White
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text("Borrar toda la liga / Reiniciar juego")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Aquí podrías mostrar la lista de equipos y partidos",
-            color = Color.Black
+fun ThirdActivityContent(
+    onClearDatabase: () -> Unit,
+    onSalir: () -> Unit,
+    onClasificacion: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Fondo de imagen
+        Image(
+            painter = painterResource(id = R.drawable.laliga),
+            contentDescription = "Fondo LaLiga",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Arriba: Temporada
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Temporada",
+                    fontSize = 30.sp,
+                    color = Color.Black
+                )
+            }
+
+            // Medio: placeholder para jornadas
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Aquí se mostrarán las jornadas",
+                    fontSize = 18.sp,
+                    color = Color.Gray
+                )
+            }
+
+            // Abajo: botones Salir y Clasificación
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+            ) {
+                Button(
+                    onClick = { onSalir() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Gray,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text("Salir")
+                }
+
+                Button(
+                    onClick = { onClasificacion() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF0066CC),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text("Clasificación")
+                }
+            }
+        }
     }
 }
