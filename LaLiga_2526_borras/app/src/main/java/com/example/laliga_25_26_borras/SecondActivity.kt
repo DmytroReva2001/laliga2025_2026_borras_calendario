@@ -235,11 +235,11 @@ fun EquipoItem(numEquipo: Int) {
                 title = { Text("Seleccionar imagen") },
                 text = {
                     val opciones = listOf(
-                        R.drawable.rayo, R.drawable.alaves, R.drawable.atbilbao, R.drawable.atmadrid,
-                        R.drawable.barca, R.drawable.betis, R.drawable.celta, R.drawable.elche,
-                        R.drawable.espanyol, R.drawable.getafe, R.drawable.girona, R.drawable.levante,
-                        R.drawable.mallorca, R.drawable.oviedo, R.drawable.rmadrid, R.drawable.rsociedad,
-                        R.drawable.osasuna, R.drawable.sevilla, R.drawable.valencia, R.drawable.villareal
+                        R.drawable.sevilla, R.drawable.atbilbao, R.drawable.barca, R.drawable.espanyol,
+                        R.drawable.rmadrid, R.drawable.atmadrid, R.drawable.betis, R.drawable.levante,
+                        R.drawable.rsociedad, R.drawable.mallorca, R.drawable.valencia, R.drawable.osasuna,
+                        R.drawable.alaves, R.drawable.elche, R.drawable.villareal, R.drawable.celta,
+                        R.drawable.rayo, R.drawable.oviedo, R.drawable.girona, R.drawable.getafe
                     )
 
                     LazyVerticalGrid(
