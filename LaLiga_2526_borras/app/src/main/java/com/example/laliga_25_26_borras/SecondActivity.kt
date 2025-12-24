@@ -48,14 +48,12 @@ fun SecondActivityContent() {
             contentScale = ContentScale.Crop
         )
 
-        // UI dividida en 3 secciones
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 32.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // 1️⃣ Texto arriba
             Text(
                 text = "Crear liga",
                 fontSize = 35.sp,
@@ -67,7 +65,6 @@ fun SecondActivityContent() {
                     .align(Alignment.CenterHorizontally)
             )
 
-            // 2️⃣ Contenido scrollable en el medio
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -75,7 +72,6 @@ fun SecondActivityContent() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 20.dp)
             ) {
-                // Selector número de equipos
                 item {
                     NumeroEquiposSelector(
                         seleccionado = numEquipos,
@@ -83,13 +79,11 @@ fun SecondActivityContent() {
                     )
                 }
 
-                // Tarjetas dinámicas
                 items(numEquipos) { index ->
                     EquipoItem(index + 1)
                 }
             }
 
-            // 3️⃣ Botones abajo
             Row(
                 modifier = Modifier
                     .padding(bottom = 32.dp)
@@ -189,8 +183,6 @@ fun EquipoItem(numEquipo: Int) {
         )
 
         var nombre by remember { mutableStateOf("") }
-
-        // Estado de la imagen seleccionada
         var imagenSeleccionada by remember { mutableStateOf(R.drawable.ic_launcher_foreground) }
         var mostrarDialogo by remember { mutableStateOf(false) }
 
@@ -205,30 +197,30 @@ fun EquipoItem(numEquipo: Int) {
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Imagen seleccionable
+                // Imagen ajustada al tamaño de la tarjeta
                 Image(
                     painter = painterResource(id = imagenSeleccionada),
                     contentDescription = "Imagen equipo $numEquipo",
                     modifier = Modifier
-                        .width(80.dp)
                         .fillMaxHeight()
+                        .aspectRatio(1f)
                         .clickable { mostrarDialogo = true },
                     contentScale = ContentScale.Crop
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // TextField para nombre del equipo
                 TextField(
                     value = nombre,
                     onValueChange = { nombre = it },
                     placeholder = { Text("Nombre de equipo") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
                 )
             }
         }
 
-        // Dialogo para seleccionar imagen
         if (mostrarDialogo) {
             AlertDialog(
                 onDismissRequest = { mostrarDialogo = false },
