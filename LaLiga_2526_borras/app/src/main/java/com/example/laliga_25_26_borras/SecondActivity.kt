@@ -1,7 +1,9 @@
 package com.example.laliga_25_26_borras
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -159,11 +161,25 @@ fun SecondActivityContent() {
 
                 Button(
                     onClick = {
-                        // Crear calendario: pasar listas a CalendarioActivity
-                        val intent = Intent(context, ThirdActivity::class.java)
-                        intent.putIntegerArrayListExtra("imagenesEquipos", ArrayList(imagenesEquipos))
-                        intent.putStringArrayListExtra("nombresEquipos", ArrayList(nombresEquipos))
-                        context.startActivity(intent)
+                        // Comprobamos que todos los equipos tienen nombre
+                        if (nombresEquipos.any { it.isBlank() }) {
+                            Toast.makeText(
+                                context,
+                                "Todos los equipos deben tener un nombre",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            // Crear calendario: pasar listas a CalendarioActivity
+                            val intent = Intent(context, ThirdActivity::class.java)
+                            intent.putIntegerArrayListExtra("imagenesEquipos", ArrayList(imagenesEquipos))
+                            intent.putStringArrayListExtra("nombresEquipos", ArrayList(nombresEquipos))
+                            context.startActivity(intent)
+
+                            // Cerrar SecondActivity
+                            if (context is Activity) {
+                                context.finish()
+                            }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFF54927),
