@@ -52,11 +52,14 @@ fun ThirdActivityContent(
     onClasificacion: () -> Unit,
     onSalir: () -> Unit
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     var jornadas by remember { mutableStateOf<List<Int>>(emptyList()) }
     var jornadaSeleccionada by remember { mutableIntStateOf(1) }
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
+
+    var expanded by remember { mutableStateOf(false) }
 
     // Cargar jornadas
     LaunchedEffect(Unit) {
@@ -96,36 +99,42 @@ fun ThirdActivityContent(
                 )
             }
 
-            // Medio: jornadas y partidos
+            // Medio: selector de jornada y partidos
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Botones de paginación de jornadas
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    jornadas.forEach { j ->
-                        Button(
-                            onClick = {
-                                jornadaSeleccionada = j
-                                coroutineScope.launch {
-                                    val todos = db.partidoDao().getAllPartidos()
-                                    partidosPorJornada = todos.filter { it.jornada == j }
+                // Selector de jornada tipo Dropdown
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Button(
+                        onClick = { expanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.LightGray,
+                            contentColor = Color.Black
+                        )
+                    ) {
+                        Text("Jornada $jornadaSeleccionada")
+                    }
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        jornadas.forEach { j ->
+                            DropdownMenuItem(
+                                text = { Text("Jornada $j") },
+                                onClick = {
+                                    expanded = false
+                                    jornadaSeleccionada = j
+                                    coroutineScope.launch {
+                                        val todos = db.partidoDao().getAllPartidos()
+                                        partidosPorJornada = todos.filter { it.jornada == j }
+                                    }
                                 }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (j == jornadaSeleccionada) Color.Red else Color.Gray,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        ) {
-                            Text("J$j")
+                            )
                         }
                     }
                 }
@@ -143,10 +152,15 @@ fun ThirdActivityContent(
                             partido = partido,
                             onFinalizar = { golesLocal, golesVisitante ->
                                 coroutineScope.launch(Dispatchers.IO) {
-                                    db.partidoDao().updateGoles(partido.id, golesLocal, golesVisitante)
+                                    db.partidoDao().updateGoles(
+                                        partido.id,
+                                        golesLocal,
+                                        golesVisitante
+                                    )
                                     val todos = db.partidoDao().getAllPartidos()
                                     withContext(Dispatchers.Main) {
-                                        partidosPorJornada = todos.filter { it.jornada == jornadaSeleccionada }
+                                        partidosPorJornada =
+                                            todos.filter { it.jornada == jornadaSeleccionada }
                                     }
                                 }
                             }
@@ -235,15 +249,16 @@ fun PartidoCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 EquipoCard(equipo = equipoLocal, tipo = "Local")
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TextField(
                         value = golesLocal.toString(),
                         onValueChange = { golesLocal = it.toIntOrNull() ?: 0 },
                         modifier = Modifier.width(50.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("-")
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(":", fontSize = 18.sp)
                     TextField(
                         value = golesVisitante.toString(),
                         onValueChange = { golesVisitante = it.toIntOrNull() ?: 0 },
