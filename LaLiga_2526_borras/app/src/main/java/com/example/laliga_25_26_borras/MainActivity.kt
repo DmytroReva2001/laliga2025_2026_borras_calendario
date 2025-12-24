@@ -2,6 +2,7 @@ package com.example.laliga_25_26_borras
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -23,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -48,69 +50,77 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun continuarTemporada() {
-        val intent = Intent(this, ThirdActivity::class.java)
-        startActivity(intent)
-        finish()
-    }
-}
-
-@Composable
-fun FondoConImagenYBotones(
-    onNuevaTemporada: () -> Unit,
-    onContinuarTemporada: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF003054))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.mainmenu),
-                contentDescription = "Fondo",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight(),
-                contentScale = ContentScale.FillWidth
-            )
+        lifecycleScope.launch {
+            val partidos = withContext(Dispatchers.IO) { db.partidoDao().getAllPartidos() }
+            if (partidos.isEmpty()) {
+                Toast.makeText(this@MainActivity, "No hay partidas guardadas", Toast.LENGTH_SHORT)
+                    .show()
+            } else {
+                val intent = Intent(this@MainActivity, ThirdActivity::class.java)
+                startActivity(intent)
+                finish()
+            }
         }
+    }
 
-        // Botones abajo
+    @Composable
+    fun FondoConImagenYBotones(
+        onNuevaTemporada: () -> Unit,
+        onContinuarTemporada: () -> Unit
+    ) {
+        val context = LocalContext.current
+
         Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.BottomCenter
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF003054))
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(bottom = 30.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Button(
-                    onClick = { onNuevaTemporada() },
-                    modifier = Modifier.width(300.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(text = "Nueva Temporada", fontSize = 16.sp)
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.mainmenu),
+                    contentDescription = "Fondo",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight(),
+                    contentScale = ContentScale.FillWidth
+                )
+            }
 
-                Button(
-                    onClick = { onContinuarTemporada() },
-                    modifier = Modifier.width(300.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFFA500),
-                        contentColor = Color.White
-                    )
+            // Botones abajo
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(bottom = 30.dp)
                 ) {
-                    Text(text = "Continuar Temporada", fontSize = 16.sp)
+                    Button(
+                        onClick = { onNuevaTemporada() },
+                        modifier = Modifier.width(300.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Red,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(text = "Nueva Temporada", fontSize = 16.sp)
+                    }
+
+                    Button(
+                        onClick = { onContinuarTemporada() },
+                        modifier = Modifier.width(300.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFA500),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(text = "Continuar Temporada", fontSize = 16.sp)
+                    }
                 }
             }
         }

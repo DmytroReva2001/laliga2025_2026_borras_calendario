@@ -1,6 +1,7 @@
 package com.example.laliga_25_26_borras
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,8 +43,6 @@ class ThirdActivity : ComponentActivity() {
 
         setContent {
             ThirdActivityContent(
-                onClearDatabase = { clearDatabase() },
-                onSalir = { finish() },
                 onClasificacion = { /* Lógica de abrir clasificación */ }
             )
         }
@@ -61,10 +61,10 @@ class ThirdActivity : ComponentActivity() {
 
 @Composable
 fun ThirdActivityContent(
-    onClearDatabase: () -> Unit,
-    onSalir: () -> Unit,
     onClasificacion: () -> Unit
 ) {
+    val context = LocalContext.current
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Fondo de imagen
         Image(
@@ -114,7 +114,11 @@ fun ThirdActivityContent(
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
                 Button(
-                    onClick = { onSalir() },
+                    onClick = {
+                        val intent = Intent(context, MainActivity::class.java)
+                        context.startActivity(intent)
+                        if (context is Activity) context.finish()
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Gray,
                         contentColor = Color.White
