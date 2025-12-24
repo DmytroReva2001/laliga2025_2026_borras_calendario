@@ -35,20 +35,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FondoConImagenYBotones(
-                onNuevaTemporada = { borrarBDYEjecutar() },
+                onNuevaTemporada = { empezarTemporada() },
                 onContinuarTemporada = { continuarTemporada() }
             )
         }
-    }
-
-    // Borra toda la base de datos y va a SecondActivity
-    private fun borrarBDYEjecutar() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            db.partidoDao().deleteAllPartidos()
-            db.equipoDao().deleteAllEquipos()
-        }
-
-        empezarTemporada()
     }
 
     private fun empezarTemporada() {

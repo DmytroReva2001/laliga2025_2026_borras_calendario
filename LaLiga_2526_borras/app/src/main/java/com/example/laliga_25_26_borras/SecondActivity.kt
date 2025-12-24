@@ -9,15 +9,44 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,8 +63,6 @@ import com.example.laliga_25_26_borras.bd.Partido
 import com.example.laliga_25_26_borras.bd.PartidoDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CoroutineScope
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -176,6 +203,7 @@ fun SecondActivityContent() {
                                 Equipo(nombre = nombresEquipos[i], logo = imagenesEquipos[i])
                             }
 
+                            // Validar nombres
                             if (listaEquipos.any { it.nombre.isBlank() }) {
                                 launch(Dispatchers.Main) {
                                     Toast.makeText(context, "Todos los equipos deben tener un nombre", Toast.LENGTH_SHORT).show()
@@ -183,12 +211,18 @@ fun SecondActivityContent() {
                                 return@launch
                             }
 
+                            // 🔹 Limpiar la base de datos solo si está validado
+                            equipoDao.deleteAllEquipos()
+                            partidoDao.deleteAllPartidos()
+
+                            // Insertar equipos
                             equipoDao.insertEquipos(listaEquipos)
                             val equiposBD = equipoDao.getAllEquipos()
 
-                            // Generar calendario y guardar en BD directamente
+                            // Generar calendario y guardar en BD
                             generarCalendario(equiposBD, partidoDao)
 
+                            // Abrir ThirdActivity y cerrar SecondActivity
                             launch(Dispatchers.Main) {
                                 val intent = Intent(context, ThirdActivity::class.java)
                                 context.startActivity(intent)
