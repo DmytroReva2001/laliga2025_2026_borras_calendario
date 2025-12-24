@@ -35,12 +35,27 @@ class SecondActivity : ComponentActivity() {
     }
 }
 
+// Lista global de imágenes disponibles
+val equipoImages = listOf(
+    R.drawable.sevilla, R.drawable.atbilbao, R.drawable.barca, R.drawable.espanyol,
+    R.drawable.rmadrid, R.drawable.atmadrid, R.drawable.betis, R.drawable.levante,
+    R.drawable.rsociedad, R.drawable.mallorca, R.drawable.valencia, R.drawable.osasuna,
+    R.drawable.alaves, R.drawable.elche, R.drawable.villareal, R.drawable.celta,
+    R.drawable.rayo, R.drawable.oviedo, R.drawable.girona, R.drawable.getafe
+)
+
 @Composable
 fun SecondActivityContent() {
     var numEquipos by remember { mutableStateOf(4) }
 
+    // Generamos la lista de imágenes iniciales dentro del composable
+    val imagenesIniciales = remember(numEquipos) {
+        MutableList(numEquipos) { index ->
+            if (numEquipos == 20) equipoImages[index] else R.drawable.defaultteam
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo
         Image(
             painter = painterResource(id = R.drawable.laliga),
             contentDescription = "Fondo LaLiga",
@@ -80,7 +95,10 @@ fun SecondActivityContent() {
                 }
 
                 items(numEquipos) { index ->
-                    EquipoItem(index + 1)
+                    EquipoItem(
+                        numEquipo = index + 1,
+                        imagenInicial = imagenesIniciales[index]
+                    )
                 }
             }
 
@@ -173,7 +191,7 @@ fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EquipoItem(numEquipo: Int) {
+fun EquipoItem(numEquipo: Int, imagenInicial: Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Equipo $numEquipo",
@@ -183,7 +201,7 @@ fun EquipoItem(numEquipo: Int) {
         )
 
         var nombre by remember { mutableStateOf("") }
-        var imagenSeleccionada by remember { mutableStateOf(R.drawable.ic_launcher_foreground) }
+        var imagenSeleccionada by remember { mutableStateOf(imagenInicial) }
         var mostrarDialogo by remember { mutableStateOf(false) }
 
         Card(
@@ -197,7 +215,6 @@ fun EquipoItem(numEquipo: Int) {
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Imagen ajustada al tamaño de la tarjeta
                 Image(
                     painter = painterResource(id = imagenSeleccionada),
                     contentDescription = "Imagen equipo $numEquipo",
@@ -226,14 +243,6 @@ fun EquipoItem(numEquipo: Int) {
                 onDismissRequest = { mostrarDialogo = false },
                 title = { Text("Seleccionar imagen") },
                 text = {
-                    val opciones = listOf(
-                        R.drawable.sevilla, R.drawable.atbilbao, R.drawable.barca, R.drawable.espanyol,
-                        R.drawable.rmadrid, R.drawable.atmadrid, R.drawable.betis, R.drawable.levante,
-                        R.drawable.rsociedad, R.drawable.mallorca, R.drawable.valencia, R.drawable.osasuna,
-                        R.drawable.alaves, R.drawable.elche, R.drawable.villareal, R.drawable.celta,
-                        R.drawable.rayo, R.drawable.oviedo, R.drawable.girona, R.drawable.getafe
-                    )
-
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(4),
                         modifier = Modifier
@@ -242,7 +251,7 @@ fun EquipoItem(numEquipo: Int) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(opciones) { drawableId ->
+                        items(equipoImages) { drawableId ->
                             Image(
                                 painter = painterResource(id = drawableId),
                                 contentDescription = "Opciones de imagen",
