@@ -7,17 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,9 +20,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
+import com.example.laliga_25_26_borras.bd.Partido
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.laliga_25_26_borras.R
 
 class ThirdActivity : ComponentActivity() {
@@ -38,35 +34,43 @@ class ThirdActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         db = LigaDatabase.getDatabase(this)
 
         setContent {
             ThirdActivityContent(
-                onClasificacion = { /* Lógica de abrir clasificación */ }
+                db = db,
+                onClasificacion = { /* Lógica de abrir clasificación */ },
+                onSalir = { finish() }
             )
-        }
-    }
-
-    /**
-     * Borra toda la BD (fin de temporada)
-     */
-    private fun clearDatabase() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            db.partidoDao().deleteAllPartidos()
-            db.equipoDao().deleteAllEquipos()
         }
     }
 }
 
 @Composable
 fun ThirdActivityContent(
-    onClasificacion: () -> Unit
+    db: LigaDatabase,
+    onClasificacion: () -> Unit,
+    onSalir: () -> Unit
 ) {
-    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    var jornadas by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var jornadaSeleccionada by remember { mutableIntStateOf(1) }
+    var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
+
+    // Cargar jornadas
+    LaunchedEffect(Unit) {
+        val partidos = db.partidoDao().getAllPartidos()
+        val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
+        jornadas = jornadasUnicas
+        if (jornadasUnicas.isNotEmpty()) {
+            jornadaSeleccionada = jornadasUnicas.first()
+            partidosPorJornada = partidos.filter { it.jornada == jornadaSeleccionada }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo de imagen
+        // Fondo
         Image(
             painter = painterResource(id = R.drawable.laliga),
             contentDescription = "Fondo LaLiga",
@@ -92,18 +96,63 @@ fun ThirdActivityContent(
                 )
             }
 
-            // Medio: placeholder para jornadas
-            Box(
+            // Medio: jornadas y partidos
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.Top
             ) {
-                Text(
-                    text = "Aquí se mostrarán las jornadas",
-                    fontSize = 18.sp,
-                    color = Color.Gray
-                )
+                // Botones de paginación de jornadas
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    jornadas.forEach { j ->
+                        Button(
+                            onClick = {
+                                jornadaSeleccionada = j
+                                coroutineScope.launch {
+                                    val todos = db.partidoDao().getAllPartidos()
+                                    partidosPorJornada = todos.filter { it.jornada == j }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (j == jornadaSeleccionada) Color.Red else Color.Gray,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            Text("J$j")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Lista de partidos
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(partidosPorJornada) { partido ->
+                        PartidoCard(
+                            db = db,
+                            partido = partido,
+                            onFinalizar = { golesLocal, golesVisitante ->
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    db.partidoDao().updateGoles(partido.id, golesLocal, golesVisitante)
+                                    val todos = db.partidoDao().getAllPartidos()
+                                    withContext(Dispatchers.Main) {
+                                        partidosPorJornada = todos.filter { it.jornada == jornadaSeleccionada }
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
             }
 
             // Abajo: botones Salir y Clasificación
@@ -114,11 +163,7 @@ fun ThirdActivityContent(
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
                 Button(
-                    onClick = {
-                        val intent = Intent(context, MainActivity::class.java)
-                        context.startActivity(intent)
-                        if (context is Activity) context.finish()
-                    },
+                    onClick = onSalir,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Gray,
                         contentColor = Color.White
@@ -131,7 +176,7 @@ fun ThirdActivityContent(
                 }
 
                 Button(
-                    onClick = { onClasificacion() },
+                    onClick = onClasificacion,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF0066CC),
                         contentColor = Color.White
@@ -143,6 +188,102 @@ fun ThirdActivityContent(
                     Text("Clasificación")
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun PartidoCard(
+    db: LigaDatabase,
+    partido: Partido,
+    onFinalizar: (Int, Int) -> Unit
+) {
+    var golesLocal by remember { mutableIntStateOf(partido.golesLocal) }
+    var golesVisitante by remember { mutableIntStateOf(partido.golesVisitante) }
+
+    var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
+    var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+
+    // Cargar equipos asíncronamente
+    LaunchedEffect(partido) {
+        coroutineScope.launch(Dispatchers.IO) {
+            val local = db.equipoDao().getEquipoById(partido.equipoLocalId)
+            val visitante = db.equipoDao().getEquipoById(partido.equipoVisitanteId)
+            withContext(Dispatchers.Main) {
+                equipoLocal = local
+                equipoVisitante = visitante
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(140.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(6.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                EquipoCard(equipo = equipoLocal, tipo = "Local")
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TextField(
+                        value = golesLocal.toString(),
+                        onValueChange = { golesLocal = it.toIntOrNull() ?: 0 },
+                        modifier = Modifier.width(50.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("-")
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextField(
+                        value = golesVisitante.toString(),
+                        onValueChange = { golesVisitante = it.toIntOrNull() ?: 0 },
+                        modifier = Modifier.width(50.dp)
+                    )
+                }
+                EquipoCard(equipo = equipoVisitante, tipo = "Visitante")
+            }
+
+            Button(
+                onClick = { onFinalizar(golesLocal, golesVisitante) },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Finalizar partido")
+            }
+        }
+    }
+}
+
+@Composable
+fun EquipoCard(equipo: Equipo?, tipo: String) {
+    Card(
+        modifier = Modifier
+            .width(100.dp)
+            .height(120.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceAround,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+        ) {
+            Image(
+                painter = painterResource(id = equipo?.logo ?: R.drawable.defaultteam),
+                contentDescription = equipo?.nombre,
+                modifier = Modifier.size(50.dp)
+            )
+            Text(text = equipo?.nombre ?: "Desconocido", fontSize = 14.sp)
+            Text(text = tipo, fontSize = 12.sp)
         }
     }
 }

@@ -19,4 +19,7 @@ interface EquipoDao {
 
     @Query("DELETE FROM equipos")
     suspend fun deleteAllEquipos()
+
+    @Query("SELECT * FROM equipos WHERE id = :equipoId LIMIT 1")
+    suspend fun getEquipoById(equipoId: Int): Equipo?
 }

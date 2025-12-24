@@ -22,4 +22,7 @@ interface PartidoDao {
 
     @Query("DELETE FROM partidos")
     suspend fun deleteAllPartidos()
+
+    @Query("UPDATE partidos SET golesLocal = :golesLocal, golesVisitante = :golesVisitante WHERE id = :partidoId")
+    suspend fun updateGoles(partidoId: Int, golesLocal: Int, golesVisitante: Int)
 }
