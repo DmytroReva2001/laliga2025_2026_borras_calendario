@@ -9,44 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -146,13 +117,45 @@ fun SecondActivityContent() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 20.dp)
             ) {
+                // Fila con Restablecer y selector de equipos
                 item {
-                    NumeroEquiposSelector(
-                        seleccionado = numEquipos,
-                        onNumeroSeleccionado = { numEquipos = it }
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NumeroEquiposSelector(
+                            seleccionado = numEquipos,
+                            onNumeroSeleccionado = { numEquipos = it },
+                            modifier = Modifier.weight(0.65f)
+                        )
+
+                        Button(
+                            onClick = {
+                                numEquipos = 4
+                                imagenesEquipos.clear()
+                                nombresEquipos.clear()
+                                repeat(numEquipos) {
+                                    imagenesEquipos.add(R.drawable.defaultteam)
+                                    nombresEquipos.add("")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Gray,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.width(60.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.reset),
+                                contentDescription = "Restablecer",
+                                modifier = Modifier.size(30.dp) // tamaño de la imagen dentro del botón
+                            )
+                        }
+                    }
                 }
 
+                // Lista de equipos
                 items(
                     count = numEquipos,
                     key = { index -> "${index}_${imagenesEquipos.getOrNull(index)}" }
@@ -166,6 +169,7 @@ fun SecondActivityContent() {
                 }
             }
 
+            // --- Botones Volver y Crear calendario ---
             Row(
                 modifier = Modifier
                     .padding(bottom = 32.dp)
@@ -174,13 +178,9 @@ fun SecondActivityContent() {
             ) {
                 Button(
                     onClick = {
-                        numEquipos = 4
-                        imagenesEquipos.clear()
-                        nombresEquipos.clear()
-                        repeat(numEquipos) {
-                            imagenesEquipos.add(R.drawable.defaultteam)
-                            nombresEquipos.add("")
-                        }
+                        val intent = Intent(context, MainActivity::class.java)
+                        context.startActivity(intent)
+                        if (context is Activity) context.finish()
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Gray,
@@ -188,7 +188,7 @@ fun SecondActivityContent() {
                     ),
                     modifier = Modifier.width(160.dp)
                 ) {
-                    Text("Restablecer", fontSize = 14.sp)
+                    Text("Volver", fontSize = 14.sp)
                 }
 
                 Button(
@@ -198,12 +198,10 @@ fun SecondActivityContent() {
                             val equipoDao = db.equipoDao()
                             val partidoDao = db.partidoDao()
 
-                            // Crear lista de equipos
                             val listaEquipos = (0 until numEquipos).map { i ->
                                 Equipo(nombre = nombresEquipos[i], logo = imagenesEquipos[i])
                             }
 
-                            // Validar nombres
                             if (listaEquipos.any { it.nombre.isBlank() }) {
                                 launch(Dispatchers.Main) {
                                     Toast.makeText(context, "Todos los equipos deben tener un nombre", Toast.LENGTH_SHORT).show()
@@ -211,18 +209,14 @@ fun SecondActivityContent() {
                                 return@launch
                             }
 
-                            // 🔹 Limpiar la base de datos solo si está validado
                             equipoDao.deleteAllEquipos()
                             partidoDao.deleteAllPartidos()
 
-                            // Insertar equipos
                             equipoDao.insertEquipos(listaEquipos)
                             val equiposBD = equipoDao.getAllEquipos()
 
-                            // Generar calendario y guardar en BD
                             generarCalendario(equiposBD, partidoDao)
 
-                            // Abrir ThirdActivity y cerrar SecondActivity
                             launch(Dispatchers.Main) {
                                 val intent = Intent(context, ThirdActivity::class.java)
                                 context.startActivity(intent)
@@ -253,10 +247,7 @@ private suspend fun generarCalendario(
         for (j in i + 1 until equipos.size) {
             val equipoA = equipos[i]
             val equipoB = equipos[j]
-
-            // Ida
             partidos.add(Partido(equipoLocalId = equipoA.id, equipoVisitanteId = equipoB.id))
-            // Vuelta
             partidos.add(Partido(equipoLocalId = equipoB.id, equipoVisitanteId = equipoA.id))
         }
     }
@@ -268,16 +259,15 @@ private suspend fun generarCalendario(
         partido.jornada = (index / partidosPorJornada) + 1
     }
 
-    // Guardar en BD
     partidoDao.insertPartidos(partidos)
 }
 
 @Composable
-fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit) {
+fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val numeros = (4..20 step 2).toList()
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier) {
         Text(
             text = "Núm. de equipos",
             fontSize = 20.sp,
