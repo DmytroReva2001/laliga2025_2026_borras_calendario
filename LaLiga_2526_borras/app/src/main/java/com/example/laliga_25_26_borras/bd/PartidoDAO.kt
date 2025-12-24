@@ -25,4 +25,7 @@ interface PartidoDao {
 
     @Query("UPDATE partidos SET golesLocal = :golesLocal, golesVisitante = :golesVisitante WHERE id = :partidoId")
     suspend fun updateGoles(partidoId: Int, golesLocal: Int, golesVisitante: Int)
+
+    @Query("UPDATE partidos SET jugado = :jugado WHERE id = :partidoId")
+    suspend fun updateJugado(partidoId: Int, jugado: Boolean)
 }

@@ -13,5 +13,6 @@ data class Partido(
     val equipoVisitanteId: Int,
     var golesLocal: Int = 0,
     var golesVisitante: Int = 0,
-    var jornada: Int = 0       // opcional: para saber la jornada
+    var jornada: Int = 0,       // para saber la jornada
+    var jugado: Boolean = false // indica si el partido ya se ha jugado
 ) : Parcelable

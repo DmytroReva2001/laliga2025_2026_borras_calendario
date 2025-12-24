@@ -1,7 +1,5 @@
 package com.example.laliga_25_26_borras
 
-import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -38,7 +36,7 @@ class ThirdActivity : ComponentActivity() {
         setContent {
             ThirdActivityContent(
                 db = db,
-                onClasificacion = { /* Lógica de abrir clasificación */ },
+                onClasificacion = { /* lógica abrir clasificación */ },
                 onSalir = { finish() }
             )
         }
@@ -57,7 +55,7 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas
+    // Cargar jornadas y partidos
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -153,6 +151,8 @@ fun ThirdActivityContent(
                                         golesLocal,
                                         golesVisitante
                                     )
+                                    // Marcar partido como jugado
+                                    db.partidoDao().updateJugado(partido.id, true)
                                     val todos = db.partidoDao().getAllPartidos()
                                     withContext(Dispatchers.Main) {
                                         partidosPorJornada =
@@ -230,7 +230,7 @@ fun PartidoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp), // más alto para mejor visualización del botón
+            .height(180.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
