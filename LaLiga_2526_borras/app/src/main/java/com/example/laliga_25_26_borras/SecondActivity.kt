@@ -6,16 +6,41 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,10 +73,28 @@ val equipoImages = listOf(
 fun SecondActivityContent() {
     var numEquipos by remember { mutableStateOf(4) }
 
-    // Generamos la lista de imágenes iniciales dentro del composable
-    val imagenesIniciales = remember(numEquipos) {
-        MutableList(numEquipos) { index ->
-            if (numEquipos == 20) equipoImages[index] else R.drawable.defaultteam
+    // Lista observable de imágenes para cada equipo, inicializada con defaultteam
+    val imagenesEquipos = remember(numEquipos) {
+        mutableStateListOf<Int>().apply {
+            repeat(numEquipos) { add(R.drawable.defaultteam) }
+        }
+    }
+
+    // Ajustamos el tamaño de la lista siempre que cambie numEquipos
+    if (imagenesEquipos.size < numEquipos) {
+        repeat(numEquipos - imagenesEquipos.size) {
+            imagenesEquipos.add(R.drawable.defaultteam)
+        }
+    } else if (imagenesEquipos.size > numEquipos) {
+        repeat(imagenesEquipos.size - numEquipos) {
+            imagenesEquipos.removeLast()
+        }
+    }
+
+    // Asignamos imágenes oficiales si son 20 equipos
+    if (numEquipos == 20 && imagenesEquipos.size == 20) {
+        equipoImages.forEachIndexed { index, drawable ->
+            imagenesEquipos[index] = drawable
         }
     }
 
@@ -97,7 +140,10 @@ fun SecondActivityContent() {
                 items(numEquipos) { index ->
                     EquipoItem(
                         numEquipo = index + 1,
-                        imagenInicial = imagenesIniciales[index]
+                        imagenInicial = imagenesEquipos[index],
+                        onImagenChange = { nuevaImagen ->
+                            imagenesEquipos[index] = nuevaImagen
+                        }
                     )
                 }
             }
@@ -191,7 +237,11 @@ fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EquipoItem(numEquipo: Int, imagenInicial: Int) {
+fun EquipoItem(
+    numEquipo: Int,
+    imagenInicial: Int,
+    onImagenChange: (Int) -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Equipo $numEquipo",
@@ -259,6 +309,7 @@ fun EquipoItem(numEquipo: Int, imagenInicial: Int) {
                                     .aspectRatio(1f)
                                     .clickable {
                                         imagenSeleccionada = drawableId
+                                        onImagenChange(drawableId) // actualizar la lista principal
                                         mostrarDialogo = false
                                     },
                                 contentScale = ContentScale.Crop
