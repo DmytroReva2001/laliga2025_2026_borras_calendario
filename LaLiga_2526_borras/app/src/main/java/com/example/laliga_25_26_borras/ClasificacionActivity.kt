@@ -45,19 +45,20 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     var clasificacion by remember { mutableStateOf<List<EquipoClasificacion>>(emptyList()) }
 
-    // Cargar clasificación
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
+            // Todos los equipos
+            val todosLosEquipos: List<Equipo> = db.equipoDao().getAllEquipos()
+            val tabla = todosLosEquipos.map { EquipoClasificacion(it.id, it.nombre, it.logo) }
+                .associateBy { it.id }
+                .toMutableMap()
+
+            // Partidos jugados
             val partidos: List<Partido> = db.partidoDao().getPartidosJugados()
-            val equiposIds = partidos.flatMap { listOf(it.equipoLocalId, it.equipoVisitanteId) }.distinct()
-            val equipos: List<Equipo> = equiposIds.mapNotNull { db.equipoDao().getEquipoById(it) }
-
-            val tabla = equipos.map { EquipoClasificacion(it.id, it.nombre, it.logo) }
-                .associateBy { it.id }.toMutableMap()
-
             partidos.forEach { partido ->
                 val local = tabla[partido.equipoLocalId] ?: return@forEach
                 val visitante = tabla[partido.equipoVisitanteId] ?: return@forEach
+
                 local.PJ += 1
                 visitante.PJ += 1
                 local.GF += partido.golesLocal
@@ -66,6 +67,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 visitante.GC += partido.golesLocal
                 local.DG = local.GF - local.GC
                 visitante.DG = visitante.GF - visitante.GC
+
                 when {
                     partido.golesLocal > partido.golesVisitante -> {
                         local.V += 1
@@ -86,6 +88,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 }
             }
 
+            // Ordenar por PTS, DG, GF
             val listaOrdenada = tabla.values.sortedWith(
                 compareByDescending<EquipoClasificacion> { it.PTS }
                     .thenByDescending { it.DG }
@@ -128,7 +131,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.LightGray)
+                    .background(Color.Gray)
                     .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -148,6 +151,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(vertical = 4.dp)
+                        .background(Color.LightGray)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
