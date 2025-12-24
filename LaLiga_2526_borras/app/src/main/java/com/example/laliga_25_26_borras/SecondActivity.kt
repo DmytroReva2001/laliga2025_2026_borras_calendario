@@ -242,7 +242,9 @@ private suspend fun generarCalendario(
     partidoDao: PartidoDao
 ) {
     val partidos = mutableListOf<Partido>()
+    val n = equipos.size
 
+    // Generamos todos los partidos de ida y vuelta
     for (i in equipos.indices) {
         for (j in i + 1 until equipos.size) {
             val equipoA = equipos[i]
@@ -252,14 +254,39 @@ private suspend fun generarCalendario(
         }
     }
 
-    partidos.shuffle()
+    // Número de jornadas necesarias
+    val jornadasTotales = (n - 1) * 2
+    val jornadaMap = mutableMapOf<Int, MutableList<Partido>>()
+    for (j in 1..jornadasTotales) jornadaMap[j] = mutableListOf()
 
-    val partidosPorJornada = equipos.size / 2
-    partidos.forEachIndexed { index, partido ->
-        partido.jornada = (index / partidosPorJornada) + 1
+    val partidosDisponibles = partidos.toMutableList()
+    val rnd = java.util.Random()
+
+    while (partidosDisponibles.isNotEmpty()) {
+        val partido = partidosDisponibles.removeAt(rnd.nextInt(partidosDisponibles.size))
+
+        // Intentar colocar en una jornada donde ambos equipos aún no juegan
+        val jornadasPosibles = jornadaMap.filter { (_, lista) ->
+            lista.none { it.equipoLocalId == partido.equipoLocalId || it.equipoVisitanteId == partido.equipoLocalId
+                    || it.equipoLocalId == partido.equipoVisitanteId || it.equipoVisitanteId == partido.equipoVisitanteId }
+        }.keys.toList()
+
+        if (jornadasPosibles.isEmpty()) {
+            // En caso extremo (rarísimo) se puede relajar la condición y forzar colocación
+            val j = rnd.nextInt(jornadasTotales) + 1
+            jornadaMap[j]?.add(partido)
+        } else {
+            val j = jornadasPosibles[rnd.nextInt(jornadasPosibles.size)]
+            jornadaMap[j]?.add(partido)
+        }
     }
 
-    partidoDao.insertPartidos(partidos)
+    // Asignar el número de jornada a cada partido y guardar en la DB
+    val todosPartidos = jornadaMap.flatMap { (jornada, lista) ->
+        lista.map { it.copy(jornada = jornada) }
+    }
+
+    partidoDao.insertPartidos(todosPartidos)
 }
 
 @Composable
