@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
 import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import com.example.laliga_25_26_borras.bd.Partido
@@ -52,13 +51,10 @@ fun ThirdActivityContent(
     onClasificacion: () -> Unit,
     onSalir: () -> Unit
 ) {
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-
     var jornadas by remember { mutableStateOf<List<Int>>(emptyList()) }
     var jornadaSeleccionada by remember { mutableIntStateOf(1) }
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
-
     var expanded by remember { mutableStateOf(false) }
 
     // Cargar jornadas
@@ -143,7 +139,7 @@ fun ThirdActivityContent(
 
                 // Lista de partidos
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(partidosPorJornada) { partido ->
@@ -234,13 +230,13 @@ fun PartidoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(140.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            .height(180.dp), // más alto para mejor visualización del botón
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp),
+                .padding(8.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -256,13 +252,15 @@ fun PartidoCard(
                     TextField(
                         value = golesLocal.toString(),
                         onValueChange = { golesLocal = it.toIntOrNull() ?: 0 },
-                        modifier = Modifier.width(50.dp)
+                        modifier = Modifier.width(50.dp),
+                        singleLine = true
                     )
-                    Text(":", fontSize = 18.sp)
+                    Text(":", fontSize = 20.sp)
                     TextField(
                         value = golesVisitante.toString(),
                         onValueChange = { golesVisitante = it.toIntOrNull() ?: 0 },
-                        modifier = Modifier.width(50.dp)
+                        modifier = Modifier.width(50.dp),
+                        singleLine = true
                     )
                 }
                 EquipoCard(equipo = equipoVisitante, tipo = "Visitante")
@@ -270,7 +268,9 @@ fun PartidoCard(
 
             Button(
                 onClick = { onFinalizar(golesLocal, golesVisitante) },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 8.dp)
             ) {
                 Text("Finalizar partido")
             }
