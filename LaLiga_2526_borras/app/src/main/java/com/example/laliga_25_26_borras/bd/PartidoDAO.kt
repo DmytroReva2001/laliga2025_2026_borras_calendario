@@ -1,0 +1,25 @@
+package com.example.laliga_25_26_borras.bd
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+
+@Dao
+interface PartidoDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPartido(partido: Partido)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPartidos(partidos: List<Partido>)
+
+    @Query("SELECT * FROM partidos")
+    suspend fun getAllPartidos(): List<Partido>
+
+    @Query("SELECT * FROM partidos WHERE equipoLocalId = :equipoId OR equipoVisitanteId = :equipoId")
+    suspend fun getPartidosDeEquipo(equipoId: Int): List<Partido>
+
+    @Query("DELETE FROM partidos")
+    suspend fun deleteAllPartidos()
+}
