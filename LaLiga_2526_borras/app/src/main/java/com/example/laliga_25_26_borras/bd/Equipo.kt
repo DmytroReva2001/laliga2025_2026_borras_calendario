@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras.BD
+package com.example.laliga_25_26_borras.bd
 
 import android.os.Parcelable
 import androidx.room.Entity

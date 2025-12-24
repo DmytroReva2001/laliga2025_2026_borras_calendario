@@ -28,7 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.BD.Equipo
+import com.example.laliga_25_26_borras.bd.Equipo
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -274,7 +274,7 @@ fun EquipoItem(
         )
 
         var nombre by remember { mutableStateOf("") }
-        var imagenSeleccionada by remember { mutableStateOf(imagenInicial) }
+        var imagenSeleccionada by remember { mutableIntStateOf(imagenInicial) }
         var mostrarDialogo by remember { mutableStateOf(false) }
 
         Card(
