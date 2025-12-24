@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.laliga_25_26_borras.BD.Equipo
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,8 +69,8 @@ fun SecondActivityContent() {
             }
         } else if (imagenesEquipos.size > numEquipos) {
             repeat(imagenesEquipos.size - numEquipos) {
-                imagenesEquipos.removeLast()
-                nombresEquipos.removeLast()
+                imagenesEquipos.removeAt(imagenesEquipos.lastIndex)
+                nombresEquipos.removeAt(nombresEquipos.lastIndex)
             }
         }
 
@@ -161,18 +162,25 @@ fun SecondActivityContent() {
 
                 Button(
                     onClick = {
+                        // Crear lista de objetos Equipo a partir de las listas actuales
+                        val listaEquipos = mutableListOf<Equipo>()
+                        for (i in 0 until numEquipos) {
+                            val nombre = nombresEquipos.getOrNull(i) ?: ""
+                            val imagen = imagenesEquipos.getOrNull(i) ?: R.drawable.defaultteam
+                            listaEquipos.add(Equipo(nombre = nombre, logo = imagen))
+                        }
+
                         // Comprobamos que todos los equipos tienen nombre
-                        if (nombresEquipos.any { it.isBlank() }) {
+                        if (listaEquipos.any { it.nombre.isBlank() }) {
                             Toast.makeText(
                                 context,
                                 "Todos los equipos deben tener un nombre",
                                 Toast.LENGTH_SHORT
                             ).show()
                         } else {
-                            // Crear calendario: pasar listas a CalendarioActivity
+                            // Pasar lista de objetos Equipo a ThirdActivity
                             val intent = Intent(context, ThirdActivity::class.java)
-                            intent.putIntegerArrayListExtra("imagenesEquipos", ArrayList(imagenesEquipos))
-                            intent.putStringArrayListExtra("nombresEquipos", ArrayList(nombresEquipos))
+                            intent.putParcelableArrayListExtra("equipos", ArrayList(listaEquipos))
                             context.startActivity(intent)
 
                             // Cerrar SecondActivity
