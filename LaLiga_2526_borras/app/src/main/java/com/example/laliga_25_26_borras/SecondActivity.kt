@@ -3,8 +3,15 @@ package com.example.laliga_25_26_borras
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
@@ -18,8 +25,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,6 +177,7 @@ fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EquipoItem(numEquipo: Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -182,10 +188,16 @@ fun EquipoItem(numEquipo: Int) {
             modifier = Modifier.padding(bottom = 4.dp)
         )
 
+        var nombre by remember { mutableStateOf("") }
+
+        // Estado de la imagen seleccionada
+        var imagenSeleccionada by remember { mutableStateOf(R.drawable.ic_launcher_foreground) }
+        var mostrarDialogo by remember { mutableStateOf(false) }
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
+                .height(120.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -193,18 +205,20 @@ fun EquipoItem(numEquipo: Int) {
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Imagen seleccionable
                 Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    painter = painterResource(id = imagenSeleccionada),
                     contentDescription = "Imagen equipo $numEquipo",
                     modifier = Modifier
                         .width(80.dp)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .clickable { mostrarDialogo = true },
                     contentScale = ContentScale.Crop
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                var nombre by remember { mutableStateOf("") }
+                // TextField para nombre del equipo
                 TextField(
                     value = nombre,
                     onValueChange = { nombre = it },
@@ -212,6 +226,51 @@ fun EquipoItem(numEquipo: Int) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+
+        // Dialogo para seleccionar imagen
+        if (mostrarDialogo) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogo = false },
+                title = { Text("Seleccionar imagen") },
+                text = {
+                    val opciones = listOf(
+                        R.drawable.rayo, R.drawable.alaves, R.drawable.atbilbao, R.drawable.atmadrid,
+                        R.drawable.barca, R.drawable.betis, R.drawable.celta, R.drawable.elche,
+                        R.drawable.espanyol, R.drawable.getafe, R.drawable.girona, R.drawable.levante,
+                        R.drawable.mallorca, R.drawable.oviedo, R.drawable.rmadrid, R.drawable.rsociedad,
+                        R.drawable.osasuna, R.drawable.sevilla, R.drawable.valencia, R.drawable.villareal
+                    )
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(4),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(opciones) { drawableId ->
+                            Image(
+                                painter = painterResource(id = drawableId),
+                                contentDescription = "Opciones de imagen",
+                                modifier = Modifier
+                                    .aspectRatio(1f)
+                                    .clickable {
+                                        imagenSeleccionada = drawableId
+                                        mostrarDialogo = false
+                                    },
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { mostrarDialogo = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
         }
     }
 }
