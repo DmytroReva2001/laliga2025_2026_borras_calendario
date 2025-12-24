@@ -1,5 +1,6 @@
 package com.example.laliga_25_26_borras
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -47,28 +49,35 @@ val equipoImages = listOf(
 fun SecondActivityContent() {
     var numEquipos by remember { mutableStateOf(4) }
 
-    // Lista observable de imágenes para cada equipo
+    // Listas observables de imágenes y nombres
     val imagenesEquipos = remember(numEquipos) {
-        mutableStateListOf<Int>().apply {
-            repeat(numEquipos) { add(R.drawable.defaultteam) }
-        }
+        mutableStateListOf<Int>().apply { repeat(numEquipos) { add(R.drawable.defaultteam) } }
+    }
+    val nombresEquipos = remember(numEquipos) {
+        mutableStateListOf<String>().apply { repeat(numEquipos) { add("") } }
     }
 
-    // Ajustamos el tamaño de la lista según numEquipos
+    // Ajuste de tamaño de las listas según numEquipos
     LaunchedEffect(numEquipos) {
         if (imagenesEquipos.size < numEquipos) {
-            repeat(numEquipos - imagenesEquipos.size) { imagenesEquipos.add(R.drawable.defaultteam) }
+            repeat(numEquipos - imagenesEquipos.size) {
+                imagenesEquipos.add(R.drawable.defaultteam)
+                nombresEquipos.add("")
+            }
         } else if (imagenesEquipos.size > numEquipos) {
-            repeat(imagenesEquipos.size - numEquipos) { imagenesEquipos.removeLast() }
+            repeat(imagenesEquipos.size - numEquipos) {
+                imagenesEquipos.removeLast()
+                nombresEquipos.removeLast()
+            }
         }
 
         // Asignamos imágenes oficiales si son 20 equipos
         if (numEquipos == 20 && imagenesEquipos.size == 20) {
-            equipoImages.forEachIndexed { index, drawable ->
-                imagenesEquipos[index] = drawable
-            }
+            equipoImages.forEachIndexed { index, drawable -> imagenesEquipos[index] = drawable }
         }
     }
+
+    val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -116,9 +125,8 @@ fun SecondActivityContent() {
                     EquipoItem(
                         numEquipo = index + 1,
                         imagenInicial = imagenesEquipos.getOrNull(index) ?: R.drawable.defaultteam,
-                        onImagenChange = { nuevaImagen ->
-                            imagenesEquipos[index] = nuevaImagen
-                        }
+                        onImagenChange = { nuevaImagen -> imagenesEquipos[index] = nuevaImagen },
+                        onNombreChange = { nuevoNombre -> nombresEquipos[index] = nuevoNombre }
                     )
                 }
             }
@@ -130,7 +138,16 @@ fun SecondActivityContent() {
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
                 Button(
-                    onClick = { /* Acción de Restablecer */ },
+                    onClick = {
+                        // Restablecer
+                        numEquipos = 4
+                        imagenesEquipos.clear()
+                        nombresEquipos.clear()
+                        repeat(numEquipos) {
+                            imagenesEquipos.add(R.drawable.defaultteam)
+                            nombresEquipos.add("")
+                        }
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Gray,
                         contentColor = Color.White
@@ -141,7 +158,13 @@ fun SecondActivityContent() {
                 }
 
                 Button(
-                    onClick = { /* Acción de Crear calendario */ },
+                    onClick = {
+                        // Crear calendario: pasar listas a CalendarioActivity
+                        val intent = Intent(context, ThirdActivity::class.java)
+                        intent.putIntegerArrayListExtra("imagenesEquipos", ArrayList(imagenesEquipos))
+                        intent.putStringArrayListExtra("nombresEquipos", ArrayList(nombresEquipos))
+                        context.startActivity(intent)
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFF54927),
                         contentColor = Color.White
@@ -215,7 +238,8 @@ fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit
 fun EquipoItem(
     numEquipo: Int,
     imagenInicial: Int,
-    onImagenChange: (Int) -> Unit
+    onImagenChange: (Int) -> Unit,
+    onNombreChange: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -254,7 +278,10 @@ fun EquipoItem(
 
                 TextField(
                     value = nombre,
-                    onValueChange = { nombre = it },
+                    onValueChange = {
+                        nombre = it
+                        onNombreChange(it)
+                    },
                     placeholder = { Text("Nombre de equipo") },
                     modifier = Modifier
                         .fillMaxHeight()

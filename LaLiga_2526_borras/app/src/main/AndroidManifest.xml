@@ -28,6 +28,11 @@
             android:exported="true"
             android:theme="@style/Theme.LaLiga_2526_borras" />
 
+        <activity
+            android:name=".ThirdActivity"
+            android:exported="true"
+            android:theme="@style/Theme.LaLiga_2526_borras" />
+
     </application>
 
 </manifest>
