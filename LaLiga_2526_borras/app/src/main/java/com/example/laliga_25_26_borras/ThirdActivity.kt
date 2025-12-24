@@ -55,14 +55,20 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas y partidos
+    // Función para recargar partidos de la jornada
+    suspend fun cargarPartidosJornada(jornada: Int) {
+        val todos = db.partidoDao().getAllPartidos()
+        partidosPorJornada = todos.filter { it.jornada == jornada }
+    }
+
+    // Cargar jornadas y la primera jornada
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
         jornadas = jornadasUnicas
         if (jornadasUnicas.isNotEmpty()) {
             jornadaSeleccionada = jornadasUnicas.first()
-            partidosPorJornada = partidos.filter { it.jornada == jornadaSeleccionada }
+            cargarPartidosJornada(jornadaSeleccionada)
         }
     }
 
@@ -124,8 +130,7 @@ fun ThirdActivityContent(
                                     expanded = false
                                     jornadaSeleccionada = j
                                     coroutineScope.launch {
-                                        val todos = db.partidoDao().getAllPartidos()
-                                        partidosPorJornada = todos.filter { it.jornada == j }
+                                        cargarPartidosJornada(jornadaSeleccionada)
                                     }
                                 }
                             )
@@ -140,7 +145,8 @@ fun ThirdActivityContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(partidosPorJornada) { partido ->
+                    items(partidosPorJornada, key = { it.id }) { partido ->
+                        // Cada tarjeta se recrea con los valores de la BD
                         PartidoCard(
                             db = db,
                             partido = partido,
@@ -151,13 +157,8 @@ fun ThirdActivityContent(
                                         golesLocal,
                                         golesVisitante
                                     )
-                                    // Marcar partido como jugado
                                     db.partidoDao().updateJugado(partido.id, true)
-                                    val todos = db.partidoDao().getAllPartidos()
-                                    withContext(Dispatchers.Main) {
-                                        partidosPorJornada =
-                                            todos.filter { it.jornada == jornadaSeleccionada }
-                                    }
+                                    cargarPartidosJornada(jornadaSeleccionada)
                                 }
                             }
                         )
@@ -208,8 +209,9 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int) -> Unit
 ) {
-    var golesLocal by remember { mutableIntStateOf(partido.golesLocal) }
-    var golesVisitante by remember { mutableIntStateOf(partido.golesVisitante) }
+    // Estados de goles inicializados con valores de la BD
+    var golesLocal by remember(partido.id) { mutableIntStateOf(partido.golesLocal) }
+    var golesVisitante by remember(partido.id) { mutableIntStateOf(partido.golesVisitante) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
