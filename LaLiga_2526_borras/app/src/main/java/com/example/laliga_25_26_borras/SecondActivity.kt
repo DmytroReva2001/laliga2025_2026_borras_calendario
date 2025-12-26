@@ -6,32 +6,22 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.Partido
 import com.example.laliga_25_26_borras.bd.PartidoDao
+import com.example.laliga_25_26_borras.dlg.EditarEquipoDlg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -44,46 +34,17 @@ class SecondActivity : ComponentActivity() {
     }
 }
 
-// Lista global de imágenes disponibles
-val equipoImages = listOf(
-    R.drawable.sevilla, R.drawable.atbilbao, R.drawable.barca, R.drawable.espanyol,
-    R.drawable.rmadrid, R.drawable.atmadrid, R.drawable.betis, R.drawable.levante,
-    R.drawable.rsociedad, R.drawable.mallorca, R.drawable.valencia, R.drawable.osasuna,
-    R.drawable.alaves, R.drawable.elche, R.drawable.villareal, R.drawable.celta,
-    R.drawable.rayo, R.drawable.oviedo, R.drawable.girona, R.drawable.getafe
-)
-
 @Composable
 fun SecondActivityContent() {
-    var numEquipos by remember { mutableStateOf(4) }
-
-    val imagenesEquipos = remember(numEquipos) {
-        mutableStateListOf<Int>().apply { repeat(numEquipos) { add(R.drawable.defaultteam) } }
-    }
-    val nombresEquipos = remember(numEquipos) {
-        mutableStateListOf<String>().apply { repeat(numEquipos) { add("") } }
-    }
-
-    LaunchedEffect(numEquipos) {
-        if (imagenesEquipos.size < numEquipos) {
-            repeat(numEquipos - imagenesEquipos.size) {
-                imagenesEquipos.add(R.drawable.defaultteam)
-                nombresEquipos.add("")
-            }
-        } else if (imagenesEquipos.size > numEquipos) {
-            repeat(imagenesEquipos.size - numEquipos) {
-                imagenesEquipos.removeAt(imagenesEquipos.lastIndex)
-                nombresEquipos.removeAt(nombresEquipos.lastIndex)
-            }
-        }
-
-        if (numEquipos == 20 && imagenesEquipos.size == 20) {
-            equipoImages.forEachIndexed { index, drawable -> imagenesEquipos[index] = drawable }
-        }
-    }
-
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+
+    // Lista de equipos en memoria
+    val equiposLista = remember { mutableStateListOf<Equipo>() }
+
+    // Estado del diálogo usando destructuring
+    val (mostrarDialogo, setMostrarDialogo) = remember { mutableStateOf(false) }
+    val (equipoEditar, setEquipoEditar) = remember { mutableStateOf<Equipo?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -102,9 +63,7 @@ fun SecondActivityContent() {
             Text(
                 text = "Crear liga",
                 fontSize = 35.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                color = Color.Black,
+                color = androidx.compose.ui.graphics.Color.Black,
                 modifier = Modifier
                     .padding(top = 32.dp)
                     .align(Alignment.CenterHorizontally)
@@ -117,55 +76,83 @@ fun SecondActivityContent() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 20.dp)
             ) {
-                // Fila con Restablecer y selector de equipos
+                // Botón + para crear nuevo equipo
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Button(
+                        onClick = {
+                            setEquipoEditar(null)
+                            setMostrarDialogo(true)
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        NumeroEquiposSelector(
-                            seleccionado = numEquipos,
-                            onNumeroSeleccionado = { numEquipos = it },
-                            modifier = Modifier.weight(0.65f)
-                        )
-
-                        Button(
-                            onClick = {
-                                numEquipos = 4
-                                imagenesEquipos.clear()
-                                nombresEquipos.clear()
-                                repeat(numEquipos) {
-                                    imagenesEquipos.add(R.drawable.defaultteam)
-                                    nombresEquipos.add("")
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Gray,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier.width(60.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.reset),
-                                contentDescription = "Restablecer",
-                                modifier = Modifier.size(30.dp) // tamaño de la imagen dentro del botón
-                            )
-                        }
+                        Text("+ Añadir Equipo")
                     }
                 }
 
-                // Lista de equipos
-                items(
-                    count = numEquipos,
-                    key = { index -> "${index}_${imagenesEquipos.getOrNull(index)}" }
-                ) { index ->
-                    EquipoItem(
-                        numEquipo = index + 1,
-                        imagenInicial = imagenesEquipos.getOrNull(index) ?: R.drawable.defaultteam,
-                        onImagenChange = { nuevaImagen -> imagenesEquipos[index] = nuevaImagen },
-                        onNombreChange = { nuevoNombre -> nombresEquipos[index] = nuevoNombre }
-                    )
+                // Lista de tarjetas de equipos
+                items(equiposLista.size) { index ->
+                    val equipo = equiposLista[index]
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        elevation = CardDefaults.cardElevation(6.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Image(
+                                    painter = painterResource(id = equipo.logo),
+                                    contentDescription = "Logo Equipo",
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .aspectRatio(1f),
+                                    contentScale = ContentScale.Crop
+                                )
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Text(
+                                    text = equipo.nombre,
+                                    fontSize = 18.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            // Botón eliminar (Bin) con padding
+                            IconButton(
+                                onClick = { equiposLista.removeAt(index) },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 8.dp, end = 8.dp)
+                                    .size(28.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.bin),
+                                    contentDescription = "Eliminar"
+                                )
+                            }
+
+                            // Botón Editar
+                            Button(
+                                onClick = {
+                                    setEquipoEditar(equipo)
+                                    setMostrarDialogo(true)
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 12.dp)
+                            ) {
+                                Text("Editar")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -182,10 +169,6 @@ fun SecondActivityContent() {
                         context.startActivity(intent)
                         if (context is Activity) context.finish()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Gray,
-                        contentColor = Color.White
-                    ),
                     modifier = Modifier.width(160.dp)
                 ) {
                     Text("Volver", fontSize = 14.sp)
@@ -198,13 +181,9 @@ fun SecondActivityContent() {
                             val equipoDao = db.equipoDao()
                             val partidoDao = db.partidoDao()
 
-                            val listaEquipos = (0 until numEquipos).map { i ->
-                                Equipo(nombre = nombresEquipos[i], logo = imagenesEquipos[i])
-                            }
-
-                            if (listaEquipos.any { it.nombre.isBlank() }) {
+                            if (equiposLista.any { it.nombre.isBlank() }) {
                                 launch(Dispatchers.Main) {
-                                    Toast.makeText(context, "Todos los equipos deben tener un nombre", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Todos los equipos deben tener nombre", Toast.LENGTH_SHORT).show()
                                 }
                                 return@launch
                             }
@@ -212,9 +191,8 @@ fun SecondActivityContent() {
                             equipoDao.deleteAllEquipos()
                             partidoDao.deleteAllPartidos()
 
-                            equipoDao.insertEquipos(listaEquipos)
+                            equipoDao.insertEquipos(equiposLista.toList())
                             val equiposBD = equipoDao.getAllEquipos()
-
                             generarCalendario(equiposBD, partidoDao)
 
                             launch(Dispatchers.Main) {
@@ -224,16 +202,28 @@ fun SecondActivityContent() {
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFF54927),
-                        contentColor = Color.White
-                    ),
                     modifier = Modifier.width(160.dp)
                 ) {
                     Text("Crear calendario", fontSize = 14.sp)
                 }
             }
         }
+    }
+
+    if (mostrarDialogo) {
+        EditarEquipoDlg(
+            equipo = equipoEditar,
+            onDismiss = { setMostrarDialogo(false) },
+            onGuardar = { nuevoEquipo ->
+                if (equipoEditar != null) {
+                    val index = equiposLista.indexOf(equipoEditar)
+                    equiposLista[index] = nuevoEquipo
+                } else {
+                    equiposLista.add(nuevoEquipo)
+                }
+                setMostrarDialogo(false)
+            }
+        )
     }
 }
 
@@ -242,50 +232,34 @@ private suspend fun generarCalendario(
     partidoDao: PartidoDao
 ) {
     require(equipos.size % 2 == 0)
-
     val n = equipos.size
     val jornadasIda = n - 1
     val partidosPorJornada = n / 2
-
     val lista = equipos.shuffled().toMutableList()
-    val partidos = mutableListOf<Partido>()
+    val partidos = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
 
     // ===== IDA =====
     for (jornada in 1..jornadasIda) {
-
-        val partidosJornada = mutableListOf<Partido>()
-
+        val partidosJornada = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
         for (i in 0 until partidosPorJornada) {
-
             val esPar = jornada % 2 == 0
-            val local: Equipo
-            val visitante: Equipo
-
-            if (esPar) {
-                local = lista[n - 1 - i]
-                visitante = lista[i]
-            } else {
-                local = lista[i]
-                visitante = lista[n - 1 - i]
-            }
-
+            val local = if (esPar) lista[n - 1 - i] else lista[i]
+            val visitante = if (esPar) lista[i] else lista[n - 1 - i]
             partidosJornada.add(
-                Partido(
+                com.example.laliga_25_26_borras.bd.Partido(
                     equipoLocalId = local.id,
                     equipoVisitanteId = visitante.id,
                     jornada = jornada
                 )
             )
         }
-
         partidosJornada.shuffle()
         partidos.addAll(partidosJornada)
 
-        // rotación
+        // Rotación
         val fijo = lista[0]
         val rotables = lista.subList(1, n).toMutableList()
         rotables.add(0, rotables.removeAt(rotables.size - 1))
-
         lista.clear()
         lista.add(fijo)
         lista.addAll(rotables)
@@ -299,157 +273,5 @@ private suspend fun generarCalendario(
             jornada = it.jornada + jornadasIda
         )
     }
-
     partidoDao.insertPartidos(partidos + partidosVuelta)
-}
-
-@Composable
-fun NumeroEquiposSelector(seleccionado: Int, onNumeroSeleccionado: (Int) -> Unit, modifier: Modifier = Modifier) {
-    var expanded by remember { mutableStateOf(false) }
-    val numeros = (4..20 step 2).toList()
-
-    Column(modifier = modifier) {
-        Text(
-            text = "Núm. de equipos",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.Black,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Box {
-            Button(
-                onClick = { expanded = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.LightGray,
-                    contentColor = Color.Black
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = seleccionado.toString())
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Flecha desplegable"
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                numeros.forEach { numero ->
-                    DropdownMenuItem(
-                        text = { Text(numero.toString()) },
-                        onClick = {
-                            onNumeroSeleccionado(numero)
-                            expanded = false
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun EquipoItem(
-    numEquipo: Int,
-    imagenInicial: Int,
-    onImagenChange: (Int) -> Unit,
-    onNombreChange: (String) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "Equipo $numEquipo",
-            fontSize = 16.sp,
-            color = Color.Black,
-            modifier = Modifier.padding(bottom = 4.dp)
-        )
-
-        var nombre by remember { mutableStateOf("") }
-        var imagenSeleccionada by remember { mutableIntStateOf(imagenInicial) }
-        var mostrarDialogo by remember { mutableStateOf(false) }
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = imagenSeleccionada),
-                    contentDescription = "Imagen equipo $numEquipo",
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f)
-                        .clickable { mostrarDialogo = true },
-                    contentScale = ContentScale.Crop
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                TextField(
-                    value = nombre,
-                    onValueChange = {
-                        nombre = it
-                        onNombreChange(it)
-                    },
-                    placeholder = { Text("Nombre de equipo") },
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
-            }
-        }
-
-        if (mostrarDialogo) {
-            AlertDialog(
-                onDismissRequest = { mostrarDialogo = false },
-                title = { Text("Seleccionar imagen") },
-                text = {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(equipoImages) { drawableId ->
-                            Image(
-                                painter = painterResource(id = drawableId),
-                                contentDescription = "Opciones de imagen",
-                                modifier = Modifier
-                                    .aspectRatio(1f)
-                                    .clickable {
-                                        imagenSeleccionada = drawableId
-                                        onImagenChange(drawableId)
-                                        mostrarDialogo = false
-                                    },
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { mostrarDialogo = false }) {
-                        Text("Cancelar")
-                    }
-                }
-            )
-        }
-    }
 }
