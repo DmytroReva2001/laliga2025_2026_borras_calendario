@@ -154,6 +154,8 @@ fun ThirdActivityContent(
                             onFinalizar = { golesLocal, golesVisitante, modificar ->
                                 coroutineScope.launch(Dispatchers.IO) {
                                     if (modificar) {
+                                        // Al pulsar "Modificar resultado", reiniciamos goles y marcamos no jugado
+                                        db.partidoDao().updateGoles(partido.id, 0, 0)
                                         db.partidoDao().updateJugado(partido.id, false)
                                     } else {
                                         db.partidoDao().updateGoles(
@@ -215,7 +217,6 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    // Inicializamos a los goles del partido si ya fue jugado, o 0 si no
     var golesLocal by remember { mutableStateOf(partido.golesLocal) }
     var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
@@ -224,7 +225,6 @@ fun PartidoCard(
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Cargar equipos desde BD
     LaunchedEffect(partido) {
         coroutineScope.launch(Dispatchers.IO) {
             val local = db.equipoDao().getEquipoById(partido.equipoLocalId)
@@ -232,7 +232,6 @@ fun PartidoCard(
             withContext(Dispatchers.Main) {
                 equipoLocal = local
                 equipoVisitante = visitante
-                // No reiniciar los goles si el partido ya fue jugado
                 editEnabled = !partido.jugado
             }
         }
@@ -322,12 +321,15 @@ fun PartidoCard(
             Button(
                 onClick = {
                     if (editEnabled) {
+                        // Finalizar partido
                         onFinalizar(golesLocal, golesVisitante, false)
                         editEnabled = false
                     } else {
+                        // Modificar resultado: reiniciamos goles a 0 y marcamos no jugado en BD
+                        golesLocal = 0
+                        golesVisitante = 0
                         onFinalizar(golesLocal, golesVisitante, true)
                         editEnabled = true
-                        // No reiniciamos goles aquí
                     }
                 },
                 modifier = Modifier
