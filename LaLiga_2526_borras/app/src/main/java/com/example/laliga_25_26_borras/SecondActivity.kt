@@ -7,43 +7,19 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.bd.Equipo
@@ -108,7 +84,7 @@ fun SecondActivityContent() {
             Text(
                 text = "Crear liga",
                 fontSize = 35.sp,
-                color = androidx.compose.ui.graphics.Color.Black,
+                color = Color.Black,
                 modifier = Modifier
                     .padding(top = 32.dp)
                     .align(Alignment.CenterHorizontally)
@@ -118,8 +94,7 @@ fun SecondActivityContent() {
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(vertical = 20.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Botón + para crear nuevo equipo
                 item {
@@ -153,35 +128,25 @@ fun SecondActivityContent() {
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Logo
                                 Image(
                                     painter = painterResource(id = equipo.logo),
                                     contentDescription = "Logo Equipo",
                                     modifier = Modifier
-                                        .fillMaxHeight()
+                                        .size(80.dp)
                                         .aspectRatio(1f),
                                     contentScale = ContentScale.Crop
                                 )
 
                                 Spacer(modifier = Modifier.width(12.dp))
 
+                                // Nombre del equipo adaptativo
                                 Text(
                                     text = equipo.nombre,
                                     fontSize = 18.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            // Botón eliminar con confirmación
-                            IconButton(
-                                onClick = { confirmDeleteState.value = true to index },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 8.dp)
-                                    .size(28.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.bin),
-                                    contentDescription = "Eliminar"
                                 )
                             }
 
@@ -189,13 +154,28 @@ fun SecondActivityContent() {
                             Button(
                                 onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 12.dp),
+                                    .align(Alignment.BottomEnd)
+                                    .padding(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFFFA500),
-                                    contentColor = Color.White)
+                                    contentColor = Color.White
+                                )
                             ) {
                                 Text("Editar")
+                            }
+
+                            // Botón eliminar
+                            IconButton(
+                                onClick = { confirmDeleteState.value = true to index },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                                    .size(28.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.bin),
+                                    contentDescription = "Eliminar"
+                                )
                             }
                         }
                     }
