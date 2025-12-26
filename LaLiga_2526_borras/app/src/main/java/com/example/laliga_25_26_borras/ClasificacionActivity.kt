@@ -21,11 +21,11 @@ import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import com.example.laliga_25_26_borras.bd.Partido
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.laliga_25_26_borras.R
-import kotlinx.coroutines.CoroutineScope
 
 class ClasificacionActivity : ComponentActivity() {
 
@@ -102,7 +102,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 clasificacion = listaOrdenada
                 equipoSeleccionado = equipos.firstOrNull()
                 actualizarHistorial(equipoSeleccionado, db, coroutineScope) { historial = it }
-
             }
         }
     }
@@ -191,7 +190,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
 
-            // Selector de equipo
+            // Selector de equipo con logo
             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Button(
                     onClick = { expandedEquipos = true },
@@ -201,7 +200,17 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                         contentColor = Color.Black
                     )
                 ) {
-                    Text(equipoSeleccionado?.nombre ?: "Seleccionar equipo")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (equipoSeleccionado != null) {
+                            Image(
+                                painter = painterResource(id = equipoSeleccionado!!.logo),
+                                contentDescription = equipoSeleccionado!!.nombre,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(equipoSeleccionado?.nombre ?: "Seleccionar equipo")
+                    }
                 }
 
                 DropdownMenu(
@@ -268,7 +277,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                             )
                         }
 
-                        // Resultado (V, E, D, NJ)
                         val resultado = when {
                             !partido.jugado -> "NJ"
                             partido.golesLocal > partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "V" else "D"
