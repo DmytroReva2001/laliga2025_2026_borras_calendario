@@ -59,6 +59,7 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
+    // Cargar jornadas al inicio
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -66,6 +67,17 @@ fun ThirdActivityContent(
         if (jornadasUnicas.isNotEmpty()) {
             jornadaSeleccionada = jornadasUnicas.first()
             partidosPorJornada = partidos.filter { it.jornada == jornadaSeleccionada }
+        }
+    }
+
+    // Función para recargar partidos de una jornada
+    fun refreshPartidos(jornada: Int) {
+        coroutineScope.launch(Dispatchers.IO) {
+            val todos = db.partidoDao().getAllPartidos()
+            val filtrados = todos.filter { it.jornada == jornada }
+            withContext(Dispatchers.Main) {
+                partidosPorJornada = filtrados
+            }
         }
     }
 
@@ -122,10 +134,7 @@ fun ThirdActivityContent(
                                 onClick = {
                                     expanded = false
                                     jornadaSeleccionada = j
-                                    coroutineScope.launch {
-                                        val todos = db.partidoDao().getAllPartidos()
-                                        partidosPorJornada = todos.filter { it.jornada == j }
-                                    }
+                                    refreshPartidos(j)
                                 }
                             )
                         }
@@ -138,7 +147,7 @@ fun ThirdActivityContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(partidosPorJornada) { partido ->
+                    items(partidosPorJornada, key = { it.id }) { partido ->
                         PartidoCard(
                             db = db,
                             partido = partido,
@@ -147,14 +156,14 @@ fun ThirdActivityContent(
                                     if (modificar) {
                                         db.partidoDao().updateJugado(partido.id, false)
                                     } else {
-                                        db.partidoDao().updateGoles(partido.id, golesLocal, golesVisitante)
+                                        db.partidoDao().updateGoles(
+                                            partido.id,
+                                            golesLocal,
+                                            golesVisitante
+                                        )
                                         db.partidoDao().updateJugado(partido.id, true)
                                     }
-                                    val todos = db.partidoDao().getAllPartidos()
-                                    withContext(Dispatchers.Main) {
-                                        partidosPorJornada =
-                                            todos.filter { it.jornada == jornadaSeleccionada }
-                                    }
+                                    refreshPartidos(jornadaSeleccionada)
                                 }
                             }
                         )
@@ -206,21 +215,27 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    var golesLocal by remember { mutableStateOf(partido.golesLocal) }
-    var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
+    var golesLocal by remember { mutableStateOf(0) }
+    var golesVisitante by remember { mutableStateOf(0) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
+    // Inicializar valores según BD al cargar o cambiar partido
     LaunchedEffect(partido) {
         coroutineScope.launch(Dispatchers.IO) {
             val local = db.equipoDao().getEquipoById(partido.equipoLocalId)
             val visitante = db.equipoDao().getEquipoById(partido.equipoVisitanteId)
+            val golesL = if (partido.jugado) partido.golesLocal else 0
+            val golesV = if (partido.jugado) partido.golesVisitante else 0
             withContext(Dispatchers.Main) {
                 equipoLocal = local
                 equipoVisitante = visitante
+                golesLocal = golesL
+                golesVisitante = golesV
+                editEnabled = !partido.jugado
             }
         }
     }
