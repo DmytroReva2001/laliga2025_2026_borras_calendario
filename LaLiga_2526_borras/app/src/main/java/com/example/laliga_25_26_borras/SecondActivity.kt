@@ -7,14 +7,40 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -26,7 +52,6 @@ import com.example.laliga_25_26_borras.bd.PartidoDao
 import com.example.laliga_25_26_borras.dlg.EditarEquipoDlg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.example.laliga_25_26_borras.R
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,9 +125,13 @@ fun SecondActivityContent() {
                 item {
                     Button(
                         onClick = { dialogState.value = true to null },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF003054),
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text("+ Añadir Equipo")
+                        Text("Añadir Equipo")
                     }
                 }
 
@@ -161,7 +190,10 @@ fun SecondActivityContent() {
                                 onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFFFA500),
+                                    contentColor = Color.White)
                             ) {
                                 Text("Editar")
                             }
@@ -183,7 +215,11 @@ fun SecondActivityContent() {
                         context.startActivity(intent)
                         if (context is Activity) context.finish()
                     },
-                    modifier = Modifier.width(160.dp)
+                    modifier = Modifier.width(160.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF003054),
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Volver", fontSize = 14.sp)
                 }
@@ -223,7 +259,11 @@ fun SecondActivityContent() {
                             }
                         }
                     },
-                    modifier = Modifier.width(160.dp)
+                    modifier = Modifier.width(160.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF003054),
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Crear calendario", fontSize = 14.sp)
                 }
