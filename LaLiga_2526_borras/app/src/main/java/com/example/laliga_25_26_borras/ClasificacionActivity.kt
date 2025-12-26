@@ -50,7 +50,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     var historial by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expandedEquipos by remember { mutableStateOf(false) }
 
-    // Cargar clasificación y lista de equipos
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
             equipos = db.equipoDao().getAllEquipos()
@@ -118,10 +117,9 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(12.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
         ) {
-            // Título Clasificación
+            // Tabla Clasificación
             Text(
                 text = "Clasificación",
                 fontSize = 28.sp,
@@ -129,7 +127,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
 
-            // Encabezado de tabla
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -148,7 +145,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 Text("PTS", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
 
-            // Filas de equipos
             clasificacion.forEach { eq ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -178,11 +174,12 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     Text(eq.DG.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                     Text(eq.PTS.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 }
+                HorizontalDivider(color = Color.Gray, thickness = 1.dp)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Título Historial
+            // Historial
             Text(
                 text = "Historial de partidos",
                 fontSize = 28.sp,
@@ -190,7 +187,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
 
-            // Selector de equipo con logo
+            // Selector de equipo
             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Button(
                     onClick = { expandedEquipos = true },
@@ -201,10 +198,10 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (equipoSeleccionado != null) {
+                        equipoSeleccionado?.let {
                             Image(
-                                painter = painterResource(id = equipoSeleccionado!!.logo),
-                                contentDescription = equipoSeleccionado!!.nombre,
+                                painter = painterResource(id = it.logo),
+                                contentDescription = it.nombre,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -243,96 +240,120 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Historial de partidos
+            // Historial tabla con separadores
             Column(modifier = Modifier.fillMaxWidth()) {
                 historial.forEach { partido ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFEFEFEF))
-                            .padding(vertical = 4.dp)
-                    ) {
-                        // Columna 1: Jornada
-                        Text("J${partido.jornada}", modifier = Modifier.width(40.dp), fontSize = 12.sp)
+                    val equipoLocal = equipos.find { it.id == partido.equipoLocalId }
+                    val equipoVisitante = equipos.find { it.id == partido.equipoVisitanteId }
+                    val resultadoFinal = when {
+                        !partido.jugado -> "NJ"
+                        partido.golesLocal > partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "V" else "D"
+                        partido.golesLocal < partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "D" else "V"
+                        else -> "E"
+                    }
+                    val color = when (resultadoFinal) {
+                        "V" -> Color(0xFF4CAF50)
+                        "D" -> Color(0xFFF44336)
+                        "E" -> Color(0xFFFFEB3B)
+                        else -> Color.Gray
+                    }
 
-                        // Columna 2: partidos y resultado centrado
-                        val equipoLocal = equipos.find { it.id == partido.equipoLocalId }
-                        val equipoVisitante = equipos.find { it.id == partido.equipoVisitanteId }
-                        Box(modifier = Modifier.weight(1f)) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFFEFEFEF))
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Jornada
+                            Text("J${partido.jornada}", modifier = Modifier.width(40.dp), fontSize = 12.sp)
+
+                            // Columna partido responsive
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.Center
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                // Equipo Local
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Image(
                                         painter = painterResource(id = equipoLocal?.logo ?: R.drawable.defaultteam),
                                         contentDescription = equipoLocal?.nombre,
                                         modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(equipoLocal?.nombre ?: "", fontSize = 12.sp)
+                                    Text(
+                                        text = equipoLocal?.nombre ?: "",
+                                        fontSize = 10.sp,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(equipoVisitante?.nombre ?: "", fontSize = 12.sp)
-                                    Spacer(modifier = Modifier.width(4.dp))
+
+                                // Resultado fijo
+                                Box(
+                                    modifier = Modifier.width(40.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${partido.golesLocal}:${partido.golesVisitante}",
+                                        fontSize = 12.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                // Equipo Visitante
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Image(
                                         painter = painterResource(id = equipoVisitante?.logo ?: R.drawable.defaultteam),
                                         contentDescription = equipoVisitante?.nombre,
                                         modifier = Modifier.size(20.dp)
                                     )
+                                    Text(
+                                        text = equipoVisitante?.nombre ?: "",
+                                        fontSize = 10.sp,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
 
-                            // Resultado centrado
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("${partido.golesLocal}:${partido.golesVisitante}", fontSize = 12.sp, textAlign = TextAlign.Center)
+                            // Resultado final V/E/D/NJ
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .background(color),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(resultadoFinal, fontSize = 12.sp, color = Color.Black)
                             }
                         }
-
-                        // Columna 3: V/E/D/NJ
-                        val resultado = when {
-                            !partido.jugado -> "NJ"
-                            partido.golesLocal > partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "V" else "D"
-                            partido.golesLocal < partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "D" else "V"
-                            else -> "E"
-                        }
-
-                        val color = when (resultado) {
-                            "V" -> Color(0xFF4CAF50)
-                            "D" -> Color(0xFFF44336)
-                            "E" -> Color(0xFFFFEB3B)
-                            else -> Color.Gray
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(30.dp)
-                                .height(24.dp)
-                                .background(color),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(resultado, fontSize = 12.sp, color = Color.Black, textAlign = TextAlign.Center)
-                        }
+                        Divider(color = Color.Gray, thickness = 1.dp)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(64.dp))
 
-            // Botón Volver fijo al bottom
+            // Botón Volver fijo abajo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp, top = 16.dp),
+                    .padding(bottom = 16.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Button(
                     onClick = onVolver,
                     modifier = Modifier
-                        .fillMaxWidth(0.5f)
-                        .height(48.dp),
+                        .height(48.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Red,
                         contentColor = Color.White
@@ -345,7 +366,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     }
 }
 
-// Función auxiliar para actualizar historial de un equipo
+// Función auxiliar
 fun actualizarHistorial(
     equipo: Equipo?,
     db: LigaDatabase,
