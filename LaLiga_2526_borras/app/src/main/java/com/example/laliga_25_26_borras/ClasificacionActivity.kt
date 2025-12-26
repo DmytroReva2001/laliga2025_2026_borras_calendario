@@ -174,7 +174,11 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 onClick = onVolver,
                 modifier = Modifier
                     .height(48.dp)
-                    .width(180.dp)
+                    .width(180.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Red,
+                    contentColor = Color.White
+                )
             ) {
                 Text("Volver")
             }
