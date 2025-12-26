@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,22 +56,27 @@ fun ThirdActivityContent(
     val context = LocalContext.current
 
     var jornadas by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var jornadaSeleccionada by remember { mutableIntStateOf(1) }
+    var jornadaSeleccionada by rememberSaveable { mutableStateOf<Int?>(null) }
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas al inicio
+    // Cargar jornadas y partidos
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
         jornadas = jornadasUnicas
-        if (jornadasUnicas.isNotEmpty()) {
+
+        // Inicializar jornadaSeleccionada solo si es null
+        if (jornadasUnicas.isNotEmpty() && jornadaSeleccionada == null) {
             jornadaSeleccionada = jornadasUnicas.first()
-            partidosPorJornada = partidos.filter { it.jornada == jornadaSeleccionada }
+        }
+
+        // Filtrar partidos de la jornada actual
+        jornadaSeleccionada?.let { sel ->
+            partidosPorJornada = partidos.filter { it.jornada == sel }
         }
     }
 
-    // Función para recargar partidos de una jornada
     fun refreshPartidos(jornada: Int) {
         coroutineScope.launch(Dispatchers.IO) {
             val todos = db.partidoDao().getAllPartidos()
@@ -121,7 +127,7 @@ fun ThirdActivityContent(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text("Jornada $jornadaSeleccionada")
+                        Text("Jornada ${jornadaSeleccionada ?: 1}")
                     }
                     DropdownMenu(
                         expanded = expanded,
@@ -165,7 +171,7 @@ fun ThirdActivityContent(
                                         )
                                         db.partidoDao().updateJugado(partido.id, true)
                                     }
-                                    refreshPartidos(jornadaSeleccionada)
+                                    jornadaSeleccionada?.let { refreshPartidos(it) }
                                 }
                             }
                         )
@@ -217,7 +223,7 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    // Guardamos los goles en UI para mantenerlos aunque BD se resetee
+    // Goles visibles en UI aunque BD se resetee
     var golesLocalUI by remember { mutableStateOf(partido.golesLocal) }
     var golesVisitanteUI by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
