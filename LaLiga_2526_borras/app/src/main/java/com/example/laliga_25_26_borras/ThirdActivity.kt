@@ -101,6 +101,7 @@ fun ThirdActivityContent(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
+                // Selector de jornada
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Button(
                         onClick = { expanded = true },
@@ -207,8 +208,8 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    var golesLocal by remember { mutableIntStateOf(partido.golesLocal) }
-    var golesVisitante by remember { mutableIntStateOf(partido.golesVisitante) }
+    var golesLocal by remember { mutableStateOf(partido.golesLocal) }
+    var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
@@ -244,26 +245,47 @@ fun PartidoCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 EquipoCard(equipo = equipoLocal, tipo = "Local")
+
+                // Contadores de goles con botones de imagen
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    TextField(
-                        value = golesLocal.toString(),
-                        onValueChange = { if (editEnabled) golesLocal = it.toIntOrNull() ?: 0 },
-                        modifier = Modifier.width(50.dp),
-                        singleLine = true,
-                        enabled = editEnabled
-                    )
-                    Text(":", fontSize = 20.sp)
-                    TextField(
-                        value = golesVisitante.toString(),
-                        onValueChange = { if (editEnabled) golesVisitante = it.toIntOrNull() ?: 0 },
-                        modifier = Modifier.width(50.dp),
-                        singleLine = true,
-                        enabled = editEnabled
-                    )
+                    // Local
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconButton(
+                            onClick = { if (editEnabled) golesLocal++ },
+                            enabled = editEnabled
+                        ) {
+                            Image(painter = painterResource(R.drawable.plus), contentDescription = "Sumar")
+                        }
+                        Text(text = golesLocal.toString(), fontSize = 20.sp)
+                        IconButton(
+                            onClick = { if (editEnabled && golesLocal > 0) golesLocal-- },
+                            enabled = editEnabled
+                        ) {
+                            Image(painter = painterResource(R.drawable.menos), contentDescription = "Restar")
+                        }
+                    }
+
+                    // Visitante
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconButton(
+                            onClick = { if (editEnabled) golesVisitante++ },
+                            enabled = editEnabled
+                        ) {
+                            Image(painter = painterResource(R.drawable.plus), contentDescription = "Sumar")
+                        }
+                        Text(text = golesVisitante.toString(), fontSize = 20.sp)
+                        IconButton(
+                            onClick = { if (editEnabled && golesVisitante > 0) golesVisitante-- },
+                            enabled = editEnabled
+                        ) {
+                            Image(painter = painterResource(R.drawable.menos), contentDescription = "Restar")
+                        }
+                    }
                 }
+
                 EquipoCard(equipo = equipoVisitante, tipo = "Visitante")
             }
 
