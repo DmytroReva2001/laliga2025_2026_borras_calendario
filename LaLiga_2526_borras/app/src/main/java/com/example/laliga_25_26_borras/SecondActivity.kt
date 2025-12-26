@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,7 +99,11 @@ fun SecondActivityContent() {
                 item {
                     Button(
                         onClick = { dialogState.value = true to null },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF0066CC),
+                            contentColor = Color.White
+                        )
                     ) {
                         Text("Añadir Equipo")
                     }
@@ -140,7 +145,11 @@ fun SecondActivityContent() {
                                 onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .padding(12.dp)
+                                    .padding(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFFFA500),
+                                    contentColor = Color.White
+                                )
                             ) {
                                 Text("Editar")
                             }
@@ -173,7 +182,11 @@ fun SecondActivityContent() {
                         context.startActivity(intent)
                         if (context is Activity) context.finish()
                     },
-                    modifier = Modifier.width(160.dp)
+                    modifier = Modifier.width(160.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Red,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Volver")
                 }
@@ -212,7 +225,11 @@ fun SecondActivityContent() {
                             }
                         }
                     },
-                    modifier = Modifier.width(160.dp)
+                    modifier = Modifier.width(160.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF0066CC),
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Crear calendario")
                 }
