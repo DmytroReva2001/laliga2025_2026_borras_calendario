@@ -253,30 +253,45 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                             .background(Color(0xFFEFEFEF))
                             .padding(vertical = 4.dp)
                     ) {
+                        // Columna 1: Jornada
                         Text("J${partido.jornada}", modifier = Modifier.width(40.dp), fontSize = 12.sp)
 
+                        // Columna 2: partidos y resultado centrado
                         val equipoLocal = equipos.find { it.id == partido.equipoLocalId }
                         val equipoVisitante = equipos.find { it.id == partido.equipoVisitanteId }
+                        Box(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(id = equipoLocal?.logo ?: R.drawable.defaultteam),
+                                        contentDescription = equipoLocal?.nombre,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(equipoLocal?.nombre ?: "", fontSize = 12.sp)
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(equipoVisitante?.nombre ?: "", fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Image(
+                                        painter = painterResource(id = equipoVisitante?.logo ?: R.drawable.defaultteam),
+                                        contentDescription = equipoVisitante?.nombre,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Image(
-                                painter = painterResource(id = equipoLocal?.logo ?: R.drawable.defaultteam),
-                                contentDescription = equipoLocal?.nombre,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("${partido.golesLocal}:${partido.golesVisitante}")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Image(
-                                painter = painterResource(id = equipoVisitante?.logo ?: R.drawable.defaultteam),
-                                contentDescription = equipoVisitante?.nombre,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            // Resultado centrado
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("${partido.golesLocal}:${partido.golesVisitante}", fontSize = 12.sp, textAlign = TextAlign.Center)
+                            }
                         }
 
+                        // Columna 3: V/E/D/NJ
                         val resultado = when {
                             !partido.jugado -> "NJ"
                             partido.golesLocal > partido.golesVisitante -> if (equipoSeleccionado?.id == partido.equipoLocalId) "V" else "D"
@@ -293,11 +308,12 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .width(30.dp)
+                                .height(24.dp)
                                 .background(color),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(resultado, fontSize = 12.sp, color = Color.Black)
+                            Text(resultado, fontSize = 12.sp, color = Color.Black, textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -305,17 +321,25 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = onVolver,
+            // Botón Volver fijo al bottom
+            Box(
                 modifier = Modifier
-                    .height(48.dp)
-                    .width(180.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Red,
-                    contentColor = Color.White
-                )
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp, top = 16.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                Text("Volver")
+                Button(
+                    onClick = onVolver,
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Red,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Volver")
+                }
             }
         }
     }
