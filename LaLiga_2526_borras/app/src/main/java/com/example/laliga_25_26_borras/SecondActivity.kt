@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -39,12 +41,18 @@ fun SecondActivityContent() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // Lista de equipos en memoria
-    val equiposLista = remember { mutableStateListOf<Equipo>() }
+    // Lista de equipos guardada en rotaciones usando Parcelable
+    val equiposLista = rememberSaveable(
+        saver = listSaver(
+            save = { list -> list.map { it } },
+            restore = { saved -> saved.map { it }.toMutableStateList() }
+        )
+    ) {
+        mutableStateListOf<Equipo>()
+    }
 
-    // Estado del diálogo usando destructuring
-    val (mostrarDialogo, setMostrarDialogo) = remember { mutableStateOf(false) }
-    val (equipoEditar, setEquipoEditar) = remember { mutableStateOf<Equipo?>(null) }
+    // Estado del diálogo usando Pair<Boolean, Equipo?>
+    val dialogState = rememberSaveable { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -79,10 +87,7 @@ fun SecondActivityContent() {
                 // Botón + para crear nuevo equipo
                 item {
                     Button(
-                        onClick = {
-                            setEquipoEditar(null)
-                            setMostrarDialogo(true)
-                        },
+                        onClick = { dialogState.value = true to null },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("+ Añadir Equipo")
@@ -125,7 +130,6 @@ fun SecondActivityContent() {
                                 )
                             }
 
-                            // Botón eliminar (Bin) con padding
                             IconButton(
                                 onClick = { equiposLista.removeAt(index) },
                                 modifier = Modifier
@@ -139,12 +143,8 @@ fun SecondActivityContent() {
                                 )
                             }
 
-                            // Botón Editar
                             Button(
-                                onClick = {
-                                    setEquipoEditar(equipo)
-                                    setMostrarDialogo(true)
-                                },
+                                onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = 12.dp)
@@ -156,7 +156,6 @@ fun SecondActivityContent() {
                 }
             }
 
-            // --- Botones Volver y Crear calendario ---
             Row(
                 modifier = Modifier
                     .padding(bottom = 32.dp)
@@ -210,18 +209,19 @@ fun SecondActivityContent() {
         }
     }
 
-    if (mostrarDialogo) {
+    if (dialogState.value.first) {
         EditarEquipoDlg(
-            equipo = equipoEditar,
-            onDismiss = { setMostrarDialogo(false) },
+            equipo = dialogState.value.second,
+            onDismiss = { dialogState.value = false to null },
             onGuardar = { nuevoEquipo ->
-                if (equipoEditar != null) {
-                    val index = equiposLista.indexOf(equipoEditar)
+                val editar = dialogState.value.second
+                if (editar != null) {
+                    val index = equiposLista.indexOf(editar)
                     equiposLista[index] = nuevoEquipo
                 } else {
                     equiposLista.add(nuevoEquipo)
                 }
-                setMostrarDialogo(false)
+                dialogState.value = false to null
             }
         )
     }
@@ -238,7 +238,6 @@ private suspend fun generarCalendario(
     val lista = equipos.shuffled().toMutableList()
     val partidos = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
 
-    // ===== IDA =====
     for (jornada in 1..jornadasIda) {
         val partidosJornada = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
         for (i in 0 until partidosPorJornada) {
@@ -256,7 +255,6 @@ private suspend fun generarCalendario(
         partidosJornada.shuffle()
         partidos.addAll(partidosJornada)
 
-        // Rotación
         val fijo = lista[0]
         val rotables = lista.subList(1, n).toMutableList()
         rotables.add(0, rotables.removeAt(rotables.size - 1))
@@ -265,7 +263,6 @@ private suspend fun generarCalendario(
         lista.addAll(rotables)
     }
 
-    // ===== VUELTA =====
     val partidosVuelta = partidos.map {
         it.copy(
             equipoLocalId = it.equipoVisitanteId,
