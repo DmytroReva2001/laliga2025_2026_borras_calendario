@@ -179,7 +179,7 @@ fun ThirdActivityContent(
                 Button(
                     onClick = onSalir,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Gray,
+                        containerColor = Color.Red,
                         contentColor = Color.White
                     ),
                     modifier = Modifier
@@ -277,7 +277,10 @@ fun PartidoCard(
                 onClick = { onFinalizar(golesLocal, golesVisitante) },
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = 8.dp)
+                    .padding(top = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFFA500),
+                    contentColor = Color.White)
             ) {
                 Text("Finalizar partido")
             }
