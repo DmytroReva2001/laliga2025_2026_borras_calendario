@@ -241,52 +241,66 @@ private suspend fun generarCalendario(
     equipos: List<Equipo>,
     partidoDao: PartidoDao
 ) {
-    val partidos = mutableListOf<Partido>()
+    require(equipos.size % 2 == 0)
+
     val n = equipos.size
+    val jornadasIda = n - 1
+    val partidosPorJornada = n / 2
 
-    // Generamos todos los partidos de ida y vuelta
-    for (i in equipos.indices) {
-        for (j in i + 1 until equipos.size) {
-            val equipoA = equipos[i]
-            val equipoB = equipos[j]
-            partidos.add(Partido(equipoLocalId = equipoA.id, equipoVisitanteId = equipoB.id))
-            partidos.add(Partido(equipoLocalId = equipoB.id, equipoVisitanteId = equipoA.id))
+    val lista = equipos.shuffled().toMutableList()
+    val partidos = mutableListOf<Partido>()
+
+    // ===== IDA =====
+    for (jornada in 1..jornadasIda) {
+
+        val partidosJornada = mutableListOf<Partido>()
+
+        for (i in 0 until partidosPorJornada) {
+
+            val esPar = jornada % 2 == 0
+            val local: Equipo
+            val visitante: Equipo
+
+            if (esPar) {
+                local = lista[n - 1 - i]
+                visitante = lista[i]
+            } else {
+                local = lista[i]
+                visitante = lista[n - 1 - i]
+            }
+
+            partidosJornada.add(
+                Partido(
+                    equipoLocalId = local.id,
+                    equipoVisitanteId = visitante.id,
+                    jornada = jornada
+                )
+            )
         }
+
+        partidosJornada.shuffle()
+        partidos.addAll(partidosJornada)
+
+        // rotación
+        val fijo = lista[0]
+        val rotables = lista.subList(1, n).toMutableList()
+        rotables.add(0, rotables.removeAt(rotables.size - 1))
+
+        lista.clear()
+        lista.add(fijo)
+        lista.addAll(rotables)
     }
 
-    // Número de jornadas necesarias
-    val jornadasTotales = (n - 1) * 2
-    val jornadaMap = mutableMapOf<Int, MutableList<Partido>>()
-    for (j in 1..jornadasTotales) jornadaMap[j] = mutableListOf()
-
-    val partidosDisponibles = partidos.toMutableList()
-    val rnd = java.util.Random()
-
-    while (partidosDisponibles.isNotEmpty()) {
-        val partido = partidosDisponibles.removeAt(rnd.nextInt(partidosDisponibles.size))
-
-        // Intentar colocar en una jornada donde ambos equipos aún no juegan
-        val jornadasPosibles = jornadaMap.filter { (_, lista) ->
-            lista.none { it.equipoLocalId == partido.equipoLocalId || it.equipoVisitanteId == partido.equipoLocalId
-                    || it.equipoLocalId == partido.equipoVisitanteId || it.equipoVisitanteId == partido.equipoVisitanteId }
-        }.keys.toList()
-
-        if (jornadasPosibles.isEmpty()) {
-            // En caso extremo (rarísimo) se puede relajar la condición y forzar colocación
-            val j = rnd.nextInt(jornadasTotales) + 1
-            jornadaMap[j]?.add(partido)
-        } else {
-            val j = jornadasPosibles[rnd.nextInt(jornadasPosibles.size)]
-            jornadaMap[j]?.add(partido)
-        }
+    // ===== VUELTA =====
+    val partidosVuelta = partidos.map {
+        it.copy(
+            equipoLocalId = it.equipoVisitanteId,
+            equipoVisitanteId = it.equipoLocalId,
+            jornada = it.jornada + jornadasIda
+        )
     }
 
-    // Asignar el número de jornada a cada partido y guardar en la DB
-    val todosPartidos = jornadaMap.flatMap { (jornada, lista) ->
-        lista.map { it.copy(jornada = jornada) }
-    }
-
-    partidoDao.insertPartidos(todosPartidos)
+    partidoDao.insertPartidos(partidos + partidosVuelta)
 }
 
 @Composable
