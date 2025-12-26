@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,7 +100,6 @@ fun ThirdActivityContent(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Selector de jornada
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Button(
                         onClick = { expanded = true },
@@ -246,7 +244,6 @@ fun PartidoCard(
             ) {
                 EquipoCard(equipo = equipoLocal, tipo = "Local")
 
-                // Contadores de goles con botones de imagen
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -257,14 +254,24 @@ fun PartidoCard(
                             onClick = { if (editEnabled) golesLocal++ },
                             enabled = editEnabled
                         ) {
-                            Image(painter = painterResource(R.drawable.plus), contentDescription = "Sumar")
+                            Image(
+                                painter = painterResource(
+                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
+                                ),
+                                contentDescription = "Sumar"
+                            )
                         }
                         Text(text = golesLocal.toString(), fontSize = 20.sp)
                         IconButton(
                             onClick = { if (editEnabled && golesLocal > 0) golesLocal-- },
                             enabled = editEnabled
                         ) {
-                            Image(painter = painterResource(R.drawable.menos), contentDescription = "Restar")
+                            Image(
+                                painter = painterResource(
+                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
+                                ),
+                                contentDescription = "Restar"
+                            )
                         }
                     }
 
@@ -274,14 +281,24 @@ fun PartidoCard(
                             onClick = { if (editEnabled) golesVisitante++ },
                             enabled = editEnabled
                         ) {
-                            Image(painter = painterResource(R.drawable.plus), contentDescription = "Sumar")
+                            Image(
+                                painter = painterResource(
+                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
+                                ),
+                                contentDescription = "Sumar"
+                            )
                         }
                         Text(text = golesVisitante.toString(), fontSize = 20.sp)
                         IconButton(
                             onClick = { if (editEnabled && golesVisitante > 0) golesVisitante-- },
                             enabled = editEnabled
                         ) {
-                            Image(painter = painterResource(R.drawable.menos), contentDescription = "Restar")
+                            Image(
+                                painter = painterResource(
+                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
+                                ),
+                                contentDescription = "Restar"
+                            )
                         }
                     }
                 }
