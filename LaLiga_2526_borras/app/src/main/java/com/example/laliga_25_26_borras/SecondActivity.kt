@@ -7,12 +7,29 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,28 +60,10 @@ fun SecondActivityContent() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // Lista de equipos guardada con estado preservado en rotaciones
-    val equiposLista = rememberSaveable(
-        saver = listSaver(
-            save = { list -> list.map { listOf(it.nombre, it.logo, it.puntos, it.golesMarcados, it.golesEncajados) } },
-            restore = { saved ->
-                saved.map {
-                    Equipo(
-                        nombre = it[0] as String,
-                        logo = it[1] as Int,
-                        puntos = it[2] as Int,
-                        golesMarcados = it[3] as Int,
-                        golesEncajados = it[4] as Int
-                    )
-                }.toMutableStateList()
-            }
-        )
-    ) { mutableStateListOf<Equipo>() }
+    // ✅ SOLUCIÓN: NO rememberSaveable
+    val equiposLista = remember { mutableStateListOf<Equipo>() }
 
-    // Estado del diálogo de creación/edición
-    val dialogState = rememberSaveable { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
-
-    // Estado de confirmación de eliminación
+    val dialogState = remember { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
     val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -96,30 +95,22 @@ fun SecondActivityContent() {
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Botón + para crear nuevo equipo
                 item {
                     Button(
                         onClick = { dialogState.value = true to null },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF003054),
-                            contentColor = Color.White
-                        )
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Añadir Equipo")
                     }
                 }
 
-                // Lista de tarjetas de equipos
                 items(equiposLista.size) { index ->
                     val equipo = equiposLista[index]
 
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(140.dp),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                        elevation = CardDefaults.cardElevation(6.dp)
+                            .height(140.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Row(
@@ -128,19 +119,14 @@ fun SecondActivityContent() {
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Logo
                                 Image(
                                     painter = painterResource(id = equipo.logo),
-                                    contentDescription = "Logo Equipo",
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .aspectRatio(1f),
-                                    contentScale = ContentScale.Crop
+                                    contentDescription = null,
+                                    modifier = Modifier.size(80.dp)
                                 )
 
                                 Spacer(modifier = Modifier.width(12.dp))
 
-                                // Nombre del equipo adaptativo
                                 Text(
                                     text = equipo.nombre,
                                     fontSize = 18.sp,
@@ -150,27 +136,20 @@ fun SecondActivityContent() {
                                 )
                             }
 
-                            // Botón Editar
                             Button(
                                 onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .padding(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFFFA500),
-                                    contentColor = Color.White
-                                )
+                                    .padding(12.dp)
                             ) {
                                 Text("Editar")
                             }
 
-                            // Botón eliminar
                             IconButton(
                                 onClick = { confirmDeleteState.value = true to index },
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(12.dp)
-                                    .size(28.dp)
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.bin),
@@ -182,10 +161,9 @@ fun SecondActivityContent() {
                 }
             }
 
-            // Botones Volver y Crear calendario
             Row(
                 modifier = Modifier
-                    .padding(bottom = 32.dp)
+                    .padding(bottom = 80.dp)
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
@@ -195,13 +173,9 @@ fun SecondActivityContent() {
                         context.startActivity(intent)
                         if (context is Activity) context.finish()
                     },
-                    modifier = Modifier.width(160.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF003054),
-                        contentColor = Color.White
-                    )
+                    modifier = Modifier.width(160.dp)
                 ) {
-                    Text("Volver", fontSize = 14.sp)
+                    Text("Volver")
                 }
 
                 Button(
@@ -209,7 +183,6 @@ fun SecondActivityContent() {
                         if (equiposLista.size < 3) {
                             Toast.makeText(context, "Se necesitan al menos 3 equipos", Toast.LENGTH_SHORT).show()
                         } else {
-                            // Añadir Bot si hay número impar de equipos
                             if (equiposLista.size % 2 != 0) {
                                 equiposLista.add(
                                     Equipo(
@@ -239,19 +212,14 @@ fun SecondActivityContent() {
                             }
                         }
                     },
-                    modifier = Modifier.width(160.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF003054),
-                        contentColor = Color.White
-                    )
+                    modifier = Modifier.width(160.dp)
                 ) {
-                    Text("Crear calendario", fontSize = 14.sp)
+                    Text("Crear calendario")
                 }
             }
         }
     }
 
-    // Diálogo de creación/edición
     if (dialogState.value.first) {
         EditarEquipoDlg(
             equipo = dialogState.value.second,
@@ -269,7 +237,6 @@ fun SecondActivityContent() {
         )
     }
 
-    // Diálogo de confirmación de borrado
     if (confirmDeleteState.value.first) {
         AlertDialog(
             onDismissRequest = { confirmDeleteState.value = false to null },
