@@ -26,6 +26,7 @@ import com.example.laliga_25_26_borras.bd.PartidoDao
 import com.example.laliga_25_26_borras.dlg.EditarEquipoDlg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.laliga_25_26_borras.R
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -189,22 +190,36 @@ fun SecondActivityContent() {
 
                 Button(
                     onClick = {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val db = LigaDatabase.getDatabase(context)
-                            val equipoDao = db.equipoDao()
-                            val partidoDao = db.partidoDao()
+                        if (equiposLista.size < 3) {
+                            Toast.makeText(context, "Se necesitan al menos 3 equipos", Toast.LENGTH_SHORT).show()
+                        } else {
+                            // Añadir Bot si hay número impar de equipos
+                            if (equiposLista.size % 2 != 0) {
+                                equiposLista.add(
+                                    Equipo(
+                                        nombre = "Bot",
+                                        logo = R.drawable.defaultteam
+                                    )
+                                )
+                            }
 
-                            equipoDao.deleteAllEquipos()
-                            partidoDao.deleteAllPartidos()
+                            coroutineScope.launch(Dispatchers.IO) {
+                                val db = LigaDatabase.getDatabase(context)
+                                val equipoDao = db.equipoDao()
+                                val partidoDao = db.partidoDao()
 
-                            equipoDao.insertEquipos(equiposLista.toList())
-                            val equiposBD = equipoDao.getAllEquipos()
-                            generarCalendario(equiposBD, partidoDao)
+                                equipoDao.deleteAllEquipos()
+                                partidoDao.deleteAllPartidos()
 
-                            launch(Dispatchers.Main) {
-                                val intent = Intent(context, ThirdActivity::class.java)
-                                context.startActivity(intent)
-                                if (context is Activity) context.finish()
+                                equipoDao.insertEquipos(equiposLista.toList())
+                                val equiposBD = equipoDao.getAllEquipos()
+                                generarCalendario(equiposBD, partidoDao)
+
+                                launch(Dispatchers.Main) {
+                                    val intent = Intent(context, ThirdActivity::class.java)
+                                    context.startActivity(intent)
+                                    if (context is Activity) context.finish()
+                                }
                             }
                         }
                     },
