@@ -59,7 +59,6 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas al inicio
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -70,7 +69,6 @@ fun ThirdActivityContent(
         }
     }
 
-    // Función para recargar partidos de una jornada
     fun refreshPartidos(jornada: Int) {
         coroutineScope.launch(Dispatchers.IO) {
             val todos = db.partidoDao().getAllPartidos()
@@ -154,8 +152,7 @@ fun ThirdActivityContent(
                             onFinalizar = { golesLocal, golesVisitante, modificar ->
                                 coroutineScope.launch(Dispatchers.IO) {
                                     if (modificar) {
-                                        // Al pulsar "Modificar resultado", reiniciamos goles y marcamos no jugado
-                                        db.partidoDao().updateGoles(partido.id, 0, 0)
+                                        // Modificar resultado: BD a no jugado, sin tocar la UI
                                         db.partidoDao().updateJugado(partido.id, false)
                                     } else {
                                         db.partidoDao().updateGoles(
@@ -217,6 +214,7 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
+    // Guardamos los goles actuales en UI aunque el partido esté jugado
     var golesLocal by remember { mutableStateOf(partido.golesLocal) }
     var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
@@ -325,9 +323,7 @@ fun PartidoCard(
                         onFinalizar(golesLocal, golesVisitante, false)
                         editEnabled = false
                     } else {
-                        // Modificar resultado: reiniciamos goles a 0 y marcamos no jugado en BD
-                        golesLocal = 0
-                        golesVisitante = 0
+                        // Modificar resultado: BD a no jugado, UI mantiene goles actuales
                         onFinalizar(golesLocal, golesVisitante, true)
                         editEnabled = true
                     }
