@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -41,18 +41,29 @@ fun SecondActivityContent() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // Lista de equipos guardada en rotaciones usando Parcelable
+    // Lista de equipos guardada con estado preservado en rotaciones
     val equiposLista = rememberSaveable(
         saver = listSaver(
-            save = { list -> list.map { it } },
-            restore = { saved -> saved.map { it }.toMutableStateList() }
+            save = { list -> list.map { listOf(it.nombre, it.logo, it.puntos, it.golesMarcados, it.golesEncajados) } },
+            restore = { saved ->
+                saved.map {
+                    Equipo(
+                        nombre = it[0] as String,
+                        logo = it[1] as Int,
+                        puntos = it[2] as Int,
+                        golesMarcados = it[3] as Int,
+                        golesEncajados = it[4] as Int
+                    )
+                }.toMutableStateList()
+            }
         )
-    ) {
-        mutableStateListOf<Equipo>()
-    }
+    ) { mutableStateListOf<Equipo>() }
 
-    // Estado del diálogo usando Pair<Boolean, Equipo?>
+    // Estado del diálogo de creación/edición
     val dialogState = rememberSaveable { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
+
+    // Estado de confirmación de eliminación
+    val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -130,8 +141,9 @@ fun SecondActivityContent() {
                                 )
                             }
 
+                            // Botón eliminar con confirmación
                             IconButton(
-                                onClick = { equiposLista.removeAt(index) },
+                                onClick = { confirmDeleteState.value = true to index },
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(top = 8.dp, end = 8.dp)
@@ -143,6 +155,7 @@ fun SecondActivityContent() {
                                 )
                             }
 
+                            // Botón Editar
                             Button(
                                 onClick = { dialogState.value = true to equipo },
                                 modifier = Modifier
@@ -156,6 +169,7 @@ fun SecondActivityContent() {
                 }
             }
 
+            // Botones Volver y Crear calendario
             Row(
                 modifier = Modifier
                     .padding(bottom = 32.dp)
@@ -209,6 +223,7 @@ fun SecondActivityContent() {
         }
     }
 
+    // Diálogo de creación/edición
     if (dialogState.value.first) {
         EditarEquipoDlg(
             equipo = dialogState.value.second,
@@ -222,6 +237,24 @@ fun SecondActivityContent() {
                     equiposLista.add(nuevoEquipo)
                 }
                 dialogState.value = false to null
+            }
+        )
+    }
+
+    // Diálogo de confirmación de borrado
+    if (confirmDeleteState.value.first) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteState.value = false to null },
+            title = { Text("Confirmar eliminación") },
+            text = { Text("¿Estás seguro de eliminar este equipo?") },
+            confirmButton = {
+                Button(onClick = {
+                    confirmDeleteState.value.second?.let { equiposLista.removeAt(it) }
+                    confirmDeleteState.value = false to null
+                }) { Text("Aceptar") }
+            },
+            dismissButton = {
+                Button(onClick = { confirmDeleteState.value = false to null }) { Text("Cancelar") }
             }
         )
     }
