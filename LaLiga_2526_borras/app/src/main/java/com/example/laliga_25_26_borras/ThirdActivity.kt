@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.bd.Equipo
@@ -66,12 +67,10 @@ fun ThirdActivityContent(
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
         jornadas = jornadasUnicas
 
-        // Inicializar jornadaSeleccionada solo si es null
         if (jornadasUnicas.isNotEmpty() && jornadaSeleccionada == null) {
             jornadaSeleccionada = jornadasUnicas.first()
         }
 
-        // Filtrar partidos de la jornada actual
         jornadaSeleccionada?.let { sel ->
             partidosPorJornada = partidos.filter { it.jornada == sel }
         }
@@ -154,13 +153,12 @@ fun ThirdActivityContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(partidosPorJornada, key = { it.id }) { partido ->
-                        PartidoCard(
+                        PartidoCardResponsive(
                             db = db,
                             partido = partido,
                             onFinalizar = { golesLocalUI, golesVisitanteUI, modificar ->
                                 coroutineScope.launch(Dispatchers.IO) {
                                     if (modificar) {
-                                        // Modificar resultado: BD = 0:0, jugado = false
                                         db.partidoDao().updateGoles(partido.id, 0, 0)
                                         db.partidoDao().updateJugado(partido.id, false)
                                     } else {
@@ -218,12 +216,11 @@ fun ThirdActivityContent(
 }
 
 @Composable
-fun PartidoCard(
+fun PartidoCardResponsive(
     db: LigaDatabase,
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    // Goles visibles en UI aunque BD se resetee
     var golesLocalUI by remember { mutableStateOf(partido.golesLocal) }
     var golesVisitanteUI by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
@@ -261,11 +258,12 @@ fun PartidoCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                EquipoCard(equipo = equipoLocal, tipo = "Local")
+                EquipoCardResponsive(equipo = equipoLocal, tipo = "Local")
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     // Local
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -322,17 +320,15 @@ fun PartidoCard(
                     }
                 }
 
-                EquipoCard(equipo = equipoVisitante, tipo = "Visitante")
+                EquipoCardResponsive(equipo = equipoVisitante, tipo = "Visitante")
             }
 
             Button(
                 onClick = {
                     if (editEnabled) {
-                        // Finalizar partido: guardar goles UI en BD
                         onFinalizar(golesLocalUI, golesVisitanteUI, false)
                         editEnabled = false
                     } else {
-                        // Modificar resultado: BD a no jugado, UI mantiene goles actuales
                         onFinalizar(golesLocalUI, golesVisitanteUI, true)
                         editEnabled = true
                     }
@@ -352,7 +348,7 @@ fun PartidoCard(
 }
 
 @Composable
-fun EquipoCard(equipo: Equipo?, tipo: String) {
+fun EquipoCardResponsive(equipo: Equipo?, tipo: String) {
     Card(
         modifier = Modifier
             .width(100.dp)
@@ -370,8 +366,18 @@ fun EquipoCard(equipo: Equipo?, tipo: String) {
                 contentDescription = equipo?.nombre,
                 modifier = Modifier.size(50.dp)
             )
-            Text(text = equipo?.nombre ?: "Desconocido", fontSize = 14.sp)
-            Text(text = tipo, fontSize = 12.sp)
+            Text(
+                text = equipo?.nombre ?: "Desconocido",
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = tipo,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
