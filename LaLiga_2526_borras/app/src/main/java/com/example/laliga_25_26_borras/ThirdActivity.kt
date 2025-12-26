@@ -5,35 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -83,7 +60,6 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas y partidos
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -95,7 +71,6 @@ fun ThirdActivityContent(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Fondo
         Image(
             painter = painterResource(id = R.drawable.laliga),
             contentDescription = "Fondo LaLiga",
@@ -109,7 +84,6 @@ fun ThirdActivityContent(
                 .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Arriba: Temporada
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
@@ -121,14 +95,12 @@ fun ThirdActivityContent(
                 )
             }
 
-            // Medio: selector de jornada y partidos
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Selector de jornada tipo Dropdown
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Button(
                         onClick = { expanded = true },
@@ -163,7 +135,6 @@ fun ThirdActivityContent(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Lista de partidos
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -172,14 +143,14 @@ fun ThirdActivityContent(
                         PartidoCard(
                             db = db,
                             partido = partido,
-                            onFinalizar = { golesLocal, golesVisitante ->
+                            onFinalizar = { golesLocal, golesVisitante, modificar ->
                                 coroutineScope.launch(Dispatchers.IO) {
-                                    db.partidoDao().updateGoles(
-                                        partido.id,
-                                        golesLocal,
-                                        golesVisitante
-                                    )
-                                    db.partidoDao().updateJugado(partido.id, true)
+                                    if (modificar) {
+                                        db.partidoDao().updateJugado(partido.id, false)
+                                    } else {
+                                        db.partidoDao().updateGoles(partido.id, golesLocal, golesVisitante)
+                                        db.partidoDao().updateJugado(partido.id, true)
+                                    }
                                     val todos = db.partidoDao().getAllPartidos()
                                     withContext(Dispatchers.Main) {
                                         partidosPorJornada =
@@ -192,7 +163,6 @@ fun ThirdActivityContent(
                 }
             }
 
-            // Abajo: botones Salir y Clasificación
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -214,7 +184,6 @@ fun ThirdActivityContent(
 
                 Button(
                     onClick = {
-                        // Abrir nueva activity de clasificación
                         context.startActivity(Intent(context, ClasificacionActivity::class.java))
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -232,15 +201,15 @@ fun ThirdActivityContent(
     }
 }
 
-// La tarjeta del partido
 @Composable
 fun PartidoCard(
     db: LigaDatabase,
     partido: Partido,
-    onFinalizar: (Int, Int) -> Unit
+    onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
     var golesLocal by remember { mutableIntStateOf(partido.golesLocal) }
     var golesVisitante by remember { mutableIntStateOf(partido.golesVisitante) }
+    var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
@@ -281,31 +250,42 @@ fun PartidoCard(
                 ) {
                     TextField(
                         value = golesLocal.toString(),
-                        onValueChange = { golesLocal = it.toIntOrNull() ?: 0 },
+                        onValueChange = { if (editEnabled) golesLocal = it.toIntOrNull() ?: 0 },
                         modifier = Modifier.width(50.dp),
-                        singleLine = true
+                        singleLine = true,
+                        enabled = editEnabled
                     )
                     Text(":", fontSize = 20.sp)
                     TextField(
                         value = golesVisitante.toString(),
-                        onValueChange = { golesVisitante = it.toIntOrNull() ?: 0 },
+                        onValueChange = { if (editEnabled) golesVisitante = it.toIntOrNull() ?: 0 },
                         modifier = Modifier.width(50.dp),
-                        singleLine = true
+                        singleLine = true,
+                        enabled = editEnabled
                     )
                 }
                 EquipoCard(equipo = equipoVisitante, tipo = "Visitante")
             }
 
             Button(
-                onClick = { onFinalizar(golesLocal, golesVisitante) },
+                onClick = {
+                    if (editEnabled) {
+                        onFinalizar(golesLocal, golesVisitante, false)
+                        editEnabled = false
+                    } else {
+                        onFinalizar(golesLocal, golesVisitante, true)
+                        editEnabled = true
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(top = 8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFFA500),
-                    contentColor = Color.White)
+                    containerColor = if (editEnabled) Color(0xFFFFA500) else Color.Gray,
+                    contentColor = Color.White
+                )
             ) {
-                Text("Finalizar partido")
+                Text(if (editEnabled) "Finalizar partido" else "Modificar resultado")
             }
         }
     }
