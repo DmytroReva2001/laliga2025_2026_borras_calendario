@@ -5,10 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,13 +46,11 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
-            // Todos los equipos
             val todosLosEquipos: List<Equipo> = db.equipoDao().getAllEquipos()
             val tabla = todosLosEquipos.map { EquipoClasificacion(it.id, it.nombre, it.logo) }
                 .associateBy { it.id }
                 .toMutableMap()
 
-            // Partidos jugados
             val partidos: List<Partido> = db.partidoDao().getPartidosJugados()
             partidos.forEach { partido ->
                 val local = tabla[partido.equipoLocalId] ?: return@forEach
@@ -88,7 +85,6 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 }
             }
 
-            // Ordenar por PTS, DG, GF
             val listaOrdenada = tabla.values.sortedWith(
                 compareByDescending<EquipoClasificacion> { it.PTS }
                     .thenByDescending { it.DG }
@@ -99,11 +95,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
-        // Fondo
+    Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.laliga),
             contentDescription = "Fondo LaLiga",
@@ -114,17 +106,15 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState())
-                .horizontalScroll(rememberScrollState()),
+                .padding(12.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Título grande
             Text(
                 text = "Clasificación",
-                fontSize = 32.sp,
+                fontSize = 28.sp,
                 color = Color.Black,
-                modifier = Modifier.padding(vertical = 16.dp)
+                modifier = Modifier.padding(vertical = 12.dp)
             )
 
             // Encabezado de tabla
@@ -132,58 +122,59 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.Gray)
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                Text("Equipo", fontSize = 14.sp, modifier = Modifier.width(160.dp))
-                Text("PJ", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("V", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("E", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("D", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("GF", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("GC", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("DG", fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                Text("PTS", fontSize = 14.sp, modifier = Modifier.width(30.dp))
+                Text("Equipo", fontSize = 12.sp, modifier = Modifier.weight(3f))
+                Text("PJ", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("V", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("E", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("D", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("GF", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("GC", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("DG", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("PTS", fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
 
             // Filas de equipos
             clasificacion.forEach { eq ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                        .background(Color.LightGray)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFEFEFEF))
+                        .padding(vertical = 2.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.width(160.dp)
+                        modifier = Modifier.weight(3f)
                     ) {
                         Image(
                             painter = painterResource(id = eq.logo),
                             contentDescription = eq.nombre,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(eq.nombre, fontSize = 14.sp)
+                        Text(eq.nombre, fontSize = 12.sp)
                     }
-                    Text(eq.PJ.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.V.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.E.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.D.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.GF.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.GC.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.DG.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
-                    Text(eq.PTS.toString(), fontSize = 14.sp, modifier = Modifier.width(30.dp))
+                    Text(eq.PJ.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.V.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.E.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.D.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.GF.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.GC.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.DG.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(eq.PTS.toString(), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Botón volver
             Button(
                 onClick = onVolver,
                 modifier = Modifier
-                    .height(50.dp)
-                    .width(200.dp)
+                    .height(48.dp)
+                    .width(180.dp)
             ) {
                 Text("Volver")
             }
