@@ -215,26 +215,24 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    var golesLocal by remember { mutableStateOf(0) }
-    var golesVisitante by remember { mutableStateOf(0) }
+    // Inicializamos a los goles del partido si ya fue jugado, o 0 si no
+    var golesLocal by remember { mutableStateOf(partido.golesLocal) }
+    var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Inicializar valores según BD al cargar o cambiar partido
+    // Cargar equipos desde BD
     LaunchedEffect(partido) {
         coroutineScope.launch(Dispatchers.IO) {
             val local = db.equipoDao().getEquipoById(partido.equipoLocalId)
             val visitante = db.equipoDao().getEquipoById(partido.equipoVisitanteId)
-            val golesL = if (partido.jugado) partido.golesLocal else 0
-            val golesV = if (partido.jugado) partido.golesVisitante else 0
             withContext(Dispatchers.Main) {
                 equipoLocal = local
                 equipoVisitante = visitante
-                golesLocal = golesL
-                golesVisitante = golesV
+                // No reiniciar los goles si el partido ya fue jugado
                 editEnabled = !partido.jugado
             }
         }
@@ -329,6 +327,7 @@ fun PartidoCard(
                     } else {
                         onFinalizar(golesLocal, golesVisitante, true)
                         editEnabled = true
+                        // No reiniciamos goles aquí
                     }
                 },
                 modifier = Modifier
