@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +63,6 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
-    // Cargar jornadas y partidos
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -258,7 +259,7 @@ fun PartidoCardResponsive(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                EquipoCardResponsive(equipo = equipoLocal, tipo = "Local")
+                EquipoCardResponsive(db, equipoLocal, partido.jornada)
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +321,7 @@ fun PartidoCardResponsive(
                     }
                 }
 
-                EquipoCardResponsive(equipo = equipoVisitante, tipo = "Visitante")
+                EquipoCardResponsive(db, equipoVisitante, partido.jornada)
             }
 
             Button(
@@ -348,7 +349,7 @@ fun PartidoCardResponsive(
 }
 
 @Composable
-fun EquipoCardResponsive(equipo: Equipo?, tipo: String) {
+fun EquipoCardResponsive(db: LigaDatabase, equipo: Equipo?, jornadaActual: Int) {
     Card(
         modifier = Modifier
             .width(100.dp)
@@ -372,12 +373,76 @@ fun EquipoCardResponsive(equipo: Equipo?, tipo: String) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = tipo,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (equipo != null) {
+                LastThreeMatchesRow(db, equipo.id, jornadaActual)
+            } else {
+                Box(
+                    modifier = Modifier
+                        .height(20.dp)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "NJ", fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LastThreeMatchesRow(db: LigaDatabase, equipoId: Int, jornadaActual: Int) {
+    var lastThreeResults by remember { mutableStateOf(listOf<String>()) }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(equipoId, jornadaActual) {
+        coroutineScope.launch(Dispatchers.IO) {
+            val partidos = db.partidoDao().getAllPartidos()
+                .filter { it.jugado && (it.equipoLocalId == equipoId || it.equipoVisitanteId == equipoId) && it.jornada < jornadaActual }
+                .sortedByDescending { it.jornada }
+
+            val results = partidos.take(3).map { partido ->
+                val golesEquipo = if (partido.equipoLocalId == equipoId) partido.golesLocal else partido.golesVisitante
+                val golesRival = if (partido.equipoLocalId == equipoId) partido.golesVisitante else partido.golesLocal
+                when {
+                    golesEquipo > golesRival -> "V"
+                    golesEquipo == golesRival -> "E"
+                    else -> "D"
+                }
+            }.reversed()
+
+            // Si hay menos de 3 partidos, rellenar con "NJ"
+            val paddedResults = List(3 - results.size) { "NJ" } + results
+
+            withContext(Dispatchers.Main) {
+                lastThreeResults = paddedResults
+            }
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        lastThreeResults.forEach { res ->
+            val color = when (res) {
+                "V" -> Color(0xFF4CAF50)
+                "E" -> Color(0xFFFFEB3B)
+                "D" -> Color(0xFFF44336)
+                else -> Color.Gray
+            }
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = res,
+                    fontSize = 12.sp,
+                    color = Color.Black,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
