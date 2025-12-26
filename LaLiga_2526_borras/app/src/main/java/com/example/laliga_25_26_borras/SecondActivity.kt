@@ -194,13 +194,6 @@ fun SecondActivityContent() {
                             val equipoDao = db.equipoDao()
                             val partidoDao = db.partidoDao()
 
-                            if (equiposLista.any { it.nombre.isBlank() }) {
-                                launch(Dispatchers.Main) {
-                                    Toast.makeText(context, "Todos los equipos deben tener nombre", Toast.LENGTH_SHORT).show()
-                                }
-                                return@launch
-                            }
-
                             equipoDao.deleteAllEquipos()
                             partidoDao.deleteAllPartidos()
 

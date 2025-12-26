@@ -1,5 +1,6 @@
 package com.example.laliga_25_26_borras.dlg
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.laliga_25_26_borras.R
@@ -42,6 +44,7 @@ fun EditarEquipoDlg(
     onDismiss: () -> Unit,
     onGuardar: (Equipo) -> Unit
 ) {
+    val context = LocalContext.current
     val (nombre, setNombre) = remember { mutableStateOf(equipo?.nombre ?: "") }
     val (imagenSeleccionada, setImagenSeleccionada) = remember { mutableIntStateOf(equipo?.logo ?: R.drawable.defaultteam) }
 
@@ -99,6 +102,8 @@ fun EditarEquipoDlg(
                         val nuevoEquipo = equipo?.copy(nombre = nombre, logo = imagenSeleccionada)
                             ?: Equipo(nombre = nombre, logo = imagenSeleccionada)
                         onGuardar(nuevoEquipo)
+                    } else {
+                        Toast.makeText(context, "El nombre del equipo no puede estar vacío", Toast.LENGTH_SHORT).show()
                     }
                 }
             ) {
