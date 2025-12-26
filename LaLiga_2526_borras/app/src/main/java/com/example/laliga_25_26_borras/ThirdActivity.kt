@@ -262,7 +262,7 @@ fun PartidoCardResponsive(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     modifier = Modifier.weight(1f)
                 ) {
                     // Local
@@ -359,7 +359,7 @@ fun EquipoCardResponsive(equipo: Equipo?, tipo: String) {
             verticalArrangement = Arrangement.SpaceAround,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(4.dp)
+                .padding(horizontal = 4.dp)
         ) {
             Image(
                 painter = painterResource(id = equipo?.logo ?: R.drawable.defaultteam),
