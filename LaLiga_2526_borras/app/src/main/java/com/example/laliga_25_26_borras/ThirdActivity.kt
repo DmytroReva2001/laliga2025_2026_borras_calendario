@@ -59,6 +59,7 @@ fun ThirdActivityContent(
     var partidosPorJornada by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
 
+    // Cargar jornadas al inicio
     LaunchedEffect(Unit) {
         val partidos = db.partidoDao().getAllPartidos()
         val jornadasUnicas = partidos.map { it.jornada }.distinct().sorted()
@@ -69,6 +70,7 @@ fun ThirdActivityContent(
         }
     }
 
+    // Función para recargar partidos de una jornada
     fun refreshPartidos(jornada: Int) {
         coroutineScope.launch(Dispatchers.IO) {
             val todos = db.partidoDao().getAllPartidos()
@@ -149,16 +151,17 @@ fun ThirdActivityContent(
                         PartidoCard(
                             db = db,
                             partido = partido,
-                            onFinalizar = { golesLocal, golesVisitante, modificar ->
+                            onFinalizar = { golesLocalUI, golesVisitanteUI, modificar ->
                                 coroutineScope.launch(Dispatchers.IO) {
                                     if (modificar) {
-                                        // Modificar resultado: BD a no jugado, sin tocar la UI
+                                        // Modificar resultado: BD = 0:0, jugado = false
+                                        db.partidoDao().updateGoles(partido.id, 0, 0)
                                         db.partidoDao().updateJugado(partido.id, false)
                                     } else {
                                         db.partidoDao().updateGoles(
                                             partido.id,
-                                            golesLocal,
-                                            golesVisitante
+                                            golesLocalUI,
+                                            golesVisitanteUI
                                         )
                                         db.partidoDao().updateJugado(partido.id, true)
                                     }
@@ -214,9 +217,9 @@ fun PartidoCard(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    // Guardamos los goles actuales en UI aunque el partido esté jugado
-    var golesLocal by remember { mutableStateOf(partido.golesLocal) }
-    var golesVisitante by remember { mutableStateOf(partido.golesVisitante) }
+    // Guardamos los goles en UI para mantenerlos aunque BD se resetee
+    var golesLocalUI by remember { mutableStateOf(partido.golesLocal) }
+    var golesVisitanteUI by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
@@ -261,7 +264,7 @@ fun PartidoCard(
                     // Local
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(
-                            onClick = { if (editEnabled) golesLocal++ },
+                            onClick = { if (editEnabled) golesLocalUI++ },
                             enabled = editEnabled
                         ) {
                             Image(
@@ -271,9 +274,9 @@ fun PartidoCard(
                                 contentDescription = "Sumar"
                             )
                         }
-                        Text(text = golesLocal.toString(), fontSize = 20.sp)
+                        Text(text = golesLocalUI.toString(), fontSize = 20.sp)
                         IconButton(
-                            onClick = { if (editEnabled && golesLocal > 0) golesLocal-- },
+                            onClick = { if (editEnabled && golesLocalUI > 0) golesLocalUI-- },
                             enabled = editEnabled
                         ) {
                             Image(
@@ -288,7 +291,7 @@ fun PartidoCard(
                     // Visitante
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(
-                            onClick = { if (editEnabled) golesVisitante++ },
+                            onClick = { if (editEnabled) golesVisitanteUI++ },
                             enabled = editEnabled
                         ) {
                             Image(
@@ -298,9 +301,9 @@ fun PartidoCard(
                                 contentDescription = "Sumar"
                             )
                         }
-                        Text(text = golesVisitante.toString(), fontSize = 20.sp)
+                        Text(text = golesVisitanteUI.toString(), fontSize = 20.sp)
                         IconButton(
-                            onClick = { if (editEnabled && golesVisitante > 0) golesVisitante-- },
+                            onClick = { if (editEnabled && golesVisitanteUI > 0) golesVisitanteUI-- },
                             enabled = editEnabled
                         ) {
                             Image(
@@ -319,12 +322,12 @@ fun PartidoCard(
             Button(
                 onClick = {
                     if (editEnabled) {
-                        // Finalizar partido
-                        onFinalizar(golesLocal, golesVisitante, false)
+                        // Finalizar partido: guardar goles UI en BD
+                        onFinalizar(golesLocalUI, golesVisitanteUI, false)
                         editEnabled = false
                     } else {
                         // Modificar resultado: BD a no jugado, UI mantiene goles actuales
-                        onFinalizar(golesLocal, golesVisitante, true)
+                        onFinalizar(golesLocalUI, golesVisitanteUI, true)
                         editEnabled = true
                     }
                 },
