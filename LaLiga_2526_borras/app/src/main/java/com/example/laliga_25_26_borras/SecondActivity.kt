@@ -31,6 +31,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,7 +65,22 @@ fun SecondActivityContent() {
     val coroutineScope = rememberCoroutineScope()
 
     // ✅ SOLUCIÓN: NO rememberSaveable
-    val equiposLista = remember { mutableStateListOf<Equipo>() }
+    val equiposLista = rememberSaveable(
+        saver = listSaver(
+            save = { list -> list.map { listOf(it.nombre, it.logo, it.puntos, it.golesMarcados, it.golesEncajados) } },
+            restore = { saved ->
+                saved.map {
+                    Equipo(
+                        nombre = it[0] as String,
+                        logo = it[1] as Int,
+                        puntos = it[2] as Int,
+                        golesMarcados = it[3] as Int,
+                        golesEncajados = it[4] as Int
+                    )
+                }.toMutableStateList()
+            }
+        )
+    ) { mutableStateListOf<Equipo>() }
 
     val dialogState = remember { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
     val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
