@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,7 +26,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.laliga_25_26_borras.R
 
 class ClasificacionActivity : ComponentActivity() {
 
@@ -46,7 +46,9 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     var clasificacion by remember { mutableStateOf<List<EquipoClasificacion>>(emptyList()) }
     var equipos by remember { mutableStateOf<List<Equipo>>(emptyList()) }
-    var equipoSeleccionado by remember { mutableStateOf<Equipo?>(null) }
+
+    // ✅ Guardar solo el ID del equipo seleccionado
+    var equipoSeleccionadoId by rememberSaveable { mutableStateOf<Int?>(null) }
     var historial by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expandedEquipos by remember { mutableStateOf(false) }
 
@@ -99,11 +101,15 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
             withContext(Dispatchers.Main) {
                 clasificacion = listaOrdenada
-                equipoSeleccionado = equipos.firstOrNull()
-                actualizarHistorial(equipoSeleccionado, db, coroutineScope) { historial = it }
+                if (equipoSeleccionadoId == null) {
+                    equipoSeleccionadoId = equipos.firstOrNull()?.id
+                }
+                actualizarHistorial(equipoSeleccionadoId, db, coroutineScope) { historial = it }
             }
         }
     }
+
+    val equipoSeleccionado = equipos.find { it.id == equipoSeleccionadoId }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -218,9 +224,9 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     equipos.forEach { eq ->
                         DropdownMenuItem(
                             onClick = {
-                                equipoSeleccionado = eq
+                                equipoSeleccionadoId = eq.id
                                 expandedEquipos = false
-                                actualizarHistorial(equipoSeleccionado, db, coroutineScope) { historial = it }
+                                actualizarHistorial(equipoSeleccionadoId, db, coroutineScope) { historial = it }
                             },
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -334,18 +340,18 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                                 Text(resultadoFinal, fontSize = 12.sp, color = Color.Black)
                             }
                         }
-                        Divider(color = Color.Gray, thickness = 1.dp)
+                        HorizontalDivider(color = Color.Gray, thickness = 1.dp)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(64.dp))
 
-            // Botón Volver fijo abajo
+            // Botón Volver fijo arriba 80.dp
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = 80.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Button(
@@ -368,12 +374,12 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
 // Función auxiliar
 fun actualizarHistorial(
-    equipo: Equipo?,
+    equipoId: Int?,
     db: LigaDatabase,
     coroutineScope: CoroutineScope,
     historialSetter: (List<Partido>) -> Unit
 ) {
-    if (equipo == null) {
+    if (equipoId == null) {
         historialSetter(emptyList())
         return
     }
@@ -381,7 +387,7 @@ fun actualizarHistorial(
     coroutineScope.launch(Dispatchers.IO) {
         val partidos = db.partidoDao()
             .getAllPartidos()
-            .filter { it.equipoLocalId == equipo.id || it.equipoVisitanteId == equipo.id }
+            .filter { it.equipoLocalId == equipoId || it.equipoVisitanteId == equipoId }
             .sortedBy { it.jornada }
         withContext(Dispatchers.Main) {
             historialSetter(partidos)
