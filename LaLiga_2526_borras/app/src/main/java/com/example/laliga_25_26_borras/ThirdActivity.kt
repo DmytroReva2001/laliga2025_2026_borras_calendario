@@ -181,7 +181,7 @@ fun ThirdActivityContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 80.dp),
+                    .padding(bottom = 60.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
                 Button(
