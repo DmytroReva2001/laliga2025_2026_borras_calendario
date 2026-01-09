@@ -2,6 +2,7 @@ package com.example.laliga_25_26_borras.dlg
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,35 +48,47 @@ fun EditarEquipoDlg(
     onGuardar: (Equipo) -> Unit
 ) {
     val context = LocalContext.current
-    val (nombre, setNombre) = remember { mutableStateOf(equipo?.nombre ?: "") }
-    val (imagenSeleccionada, setImagenSeleccionada) = remember { mutableIntStateOf(equipo?.logo ?: R.drawable.defaultteam) }
+
+    // 🔐 Estados que sobreviven a rotación
+    val nombre = rememberSaveable(equipo?.id) {
+        mutableStateOf(equipo?.nombre ?: "")
+    }
+
+    val imagenSeleccionada = rememberSaveable(equipo?.id) {
+        mutableIntStateOf(equipo?.logo ?: R.drawable.defaultteam)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (equipo == null) "Crear Equipo" else "Editar Equipo") },
+        title = {
+            Text(if (equipo == null) "Crear Equipo" else "Editar Equipo")
+        },
         text = {
             Column {
+
+                // Imagen seleccionada
                 Image(
-                    painter = painterResource(id = imagenSeleccionada),
-                    contentDescription = "Logo Equipo",
+                    painter = painterResource(id = imagenSeleccionada.intValue),
+                    contentDescription = "Logo del equipo",
                     modifier = Modifier
                         .size(100.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .clickable { },
+                        .align(Alignment.CenterHorizontally),
                     contentScale = ContentScale.Crop
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Nombre del equipo
                 TextField(
-                    value = nombre,
-                    onValueChange = setNombre,
+                    value = nombre.value,
+                    onValueChange = { nombre.value = it },
                     label = { Text("Nombre") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Selector de imágenes
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
                     modifier = Modifier
@@ -87,10 +100,19 @@ fun EditarEquipoDlg(
                     items(equipoImages) { drawable ->
                         Image(
                             painter = painterResource(id = drawable),
-                            contentDescription = null,
+                            contentDescription = "Logo",
                             modifier = Modifier
                                 .aspectRatio(1f)
-                                .clickable { setImagenSeleccionada(drawable) },
+                                .border(
+                                    2.dp,
+                                    if (drawable == imagenSeleccionada.intValue)
+                                        Color.Blue
+                                    else
+                                        Color.Transparent
+                                )
+                                .clickable {
+                                    imagenSeleccionada.intValue = drawable
+                                },
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -100,12 +122,22 @@ fun EditarEquipoDlg(
         confirmButton = {
             Button(
                 onClick = {
-                    if (nombre.isNotBlank()) {
-                        val nuevoEquipo = equipo?.copy(nombre = nombre, logo = imagenSeleccionada)
-                            ?: Equipo(nombre = nombre, logo = imagenSeleccionada)
+                    if (nombre.value.isNotBlank()) {
+                        val nuevoEquipo = equipo?.copy(
+                            nombre = nombre.value,
+                            logo = imagenSeleccionada.intValue
+                        ) ?: Equipo(
+                            nombre = nombre.value,
+                            logo = imagenSeleccionada.intValue
+                        )
+
                         onGuardar(nuevoEquipo)
                     } else {
-                        Toast.makeText(context, "El nombre del equipo no puede estar vacío", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            "El nombre del equipo no puede estar vacío",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -117,11 +149,15 @@ fun EditarEquipoDlg(
             }
         },
         dismissButton = {
-            Button(onClick = onDismiss,
+            Button(
+                onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF003054),
                     contentColor = Color.White
-                )) { Text("Cancelar") }
+                )
+            ) {
+                Text("Cancelar")
+            }
         }
     )
 }

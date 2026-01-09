@@ -82,7 +82,9 @@ fun SecondActivityContent() {
         )
     ) { mutableStateListOf<Equipo>() }
 
-    val dialogState = remember { mutableStateOf<Pair<Boolean, Equipo?>>(false to null) }
+    val dialogState = rememberSaveable { mutableStateOf(false) }
+    val editingEquipoIndex = rememberSaveable { mutableStateOf<Int?>(null) }
+
     val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -116,7 +118,10 @@ fun SecondActivityContent() {
             ) {
                 item {
                     Button(
-                        onClick = { dialogState.value = true to null },
+                        onClick = {
+                            dialogState.value = true
+                            editingEquipoIndex.value = null
+                                  },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF0066CC),
@@ -160,7 +165,10 @@ fun SecondActivityContent() {
                             }
 
                             Button(
-                                onClick = { dialogState.value = true to equipo },
+                                onClick = {
+                                    dialogState.value = true
+                                    editingEquipoIndex.value = index
+                                          },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(12.dp),
@@ -255,19 +263,20 @@ fun SecondActivityContent() {
         }
     }
 
-    if (dialogState.value.first) {
+    if (dialogState.value) {
+        val equipo = editingEquipoIndex.value?.let { equiposLista[it] }
         EditarEquipoDlg(
-            equipo = dialogState.value.second,
-            onDismiss = { dialogState.value = false to null },
+            equipo = equipo,
+            onDismiss = {
+                dialogState.value = false
+                editingEquipoIndex.value = null
+            },
             onGuardar = { nuevoEquipo ->
-                val editar = dialogState.value.second
-                if (editar != null) {
-                    val index = equiposLista.indexOf(editar)
+                editingEquipoIndex.value?.let { index ->
                     equiposLista[index] = nuevoEquipo
-                } else {
-                    equiposLista.add(nuevoEquipo)
-                }
-                dialogState.value = false to null
+                } ?: equiposLista.add(nuevoEquipo)
+                dialogState.value = false
+                editingEquipoIndex.value = null
             }
         )
     }
