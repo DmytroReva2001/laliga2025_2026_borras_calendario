@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -41,6 +42,10 @@ val equipoImages = listOf(
     R.drawable.rayo, R.drawable.oviedo, R.drawable.girona, R.drawable.getafe
 )
 
+val equipoExtraImages = listOf(
+    R.drawable.granada, R.drawable.malaga, R.drawable.rcdeportivo, R.drawable.zaragoza
+)
+
 @Composable
 fun EditarEquipoDlg(
     equipo: Equipo?,
@@ -49,7 +54,6 @@ fun EditarEquipoDlg(
 ) {
     val context = LocalContext.current
 
-    // 🔐 Estados que sobreviven a rotación
     val nombre = rememberSaveable(equipo?.id) {
         mutableStateOf(equipo?.nombre ?: "")
     }
@@ -86,9 +90,15 @@ fun EditarEquipoDlg(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Selector de imágenes
+                // BLOQUE 1: Equipos principales
+                Text(
+                    text = "Equipos Principales",
+                    color = Color(0xFF003054),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
                     modifier = Modifier
@@ -101,6 +111,43 @@ fun EditarEquipoDlg(
                         Image(
                             painter = painterResource(id = drawable),
                             contentDescription = "Logo",
+                            modifier = Modifier
+                                .aspectRatio(1f)
+                                .border(
+                                    2.dp,
+                                    if (drawable == imagenSeleccionada.intValue)
+                                        Color.Blue
+                                    else
+                                        Color.Transparent
+                                )
+                                .clickable {
+                                    imagenSeleccionada.intValue = drawable
+                                },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // BLOQUE 2: Equipos extra con estrella
+                Text(
+                    text = "⭐ Equipos Extra",
+                    color = Color(0xFF003054),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(equipoExtraImages) { drawable ->
+                        Image(
+                            painter = painterResource(id = drawable),
+                            contentDescription = "Logo Extra",
                             modifier = Modifier
                                 .aspectRatio(1f)
                                 .border(
