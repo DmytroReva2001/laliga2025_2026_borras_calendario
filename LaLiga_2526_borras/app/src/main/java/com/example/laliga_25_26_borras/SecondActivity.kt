@@ -51,6 +51,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import com.example.laliga_25_26_borras.bd.PartidoCopa
+import com.example.laliga_25_26_borras.bd.PartidoCopaDao
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -313,17 +315,35 @@ fun SecondActivityContent() {
                                 botIndex++
                             }
 
+                            // 🔹 3️⃣ Copa del Rey
+                            if (copaDelReyChecked.value) {
+                                if (!isPotenciaDe2(equiposLista.size)) {
+                                    // Añadir 2 bots extra para Copa si faltan equipos
+                                    equiposLista.add(
+                                        Equipo(nombre = "Bot", logo = R.drawable.defaultteam5, esEquipoLiga = false)
+                                    )
+                                    equiposLista.add(
+                                        Equipo(nombre = "Bot", logo = R.drawable.defaultteam6, esEquipoLiga = false)
+                                    )
+                                }
+                            }
+
                             coroutineScope.launch(Dispatchers.IO) {
                                 val db = LigaDatabase.getDatabase(context)
                                 val equipoDao = db.equipoDao()
                                 val partidoDao = db.partidoDao()
+                                val partidoCopaDao = db.partidoCopaDao()
 
                                 equipoDao.deleteAllEquipos()
                                 partidoDao.deleteAllPartidos()
+                                partidoCopaDao.deleteAllPartidos()
 
                                 equipoDao.insertEquipos(equiposLista.toList())
                                 val equiposBD = equipoDao.getAllEquipos()
                                 generarCalendario(equiposBD, partidoDao)
+
+                                if (copaDelReyChecked.value)
+                                    generarCalendarioCopa(equiposBD, partidoCopaDao)
 
                                 launch(Dispatchers.Main) {
                                     val intent = Intent(context, ThirdActivity::class.java)
@@ -426,3 +446,49 @@ private suspend fun generarCalendario(
     }
     partidoDao.insertPartidos(partidos + partidosVuelta)
 }
+private suspend fun generarCalendarioCopa(
+    equipos: List<Equipo>,
+    partidoCopaDao: PartidoCopaDao
+) {
+    require(equipos.size % 2 == 0) // Debe ser par
+
+    // Lista de equipos que avanzarán en cada ronda
+    var equiposRonda = equipos.shuffled().toMutableList()
+    var ronda = 1
+    val partidosCopa = mutableListOf<PartidoCopa>()
+
+    // Mientras haya más de 1 equipo, seguimos creando partidos
+    while (equiposRonda.size > 1) {
+        val partidosRonda = mutableListOf<PartidoCopa>()
+
+        // Se emparejan de 2 en 2
+        repeat(equiposRonda.size / 2) {
+            partidosRonda.add(
+                PartidoCopa(
+                    primerEquipoId = 0,
+                    segundoEquipoId = 0,
+                    golesPrimerEquipo = 0,
+                    golesSegundoEquipo = 0,
+                    jugado = false
+                )
+            )
+        }
+
+        partidosCopa.addAll(partidosRonda)
+
+        // Preparar siguiente ronda: mitad de equipos avanzan
+        val equiposAvanzan = mutableListOf<Equipo>()
+        repeat(equiposRonda.size / 2) {
+            // Placeholder, los ganadores reales se asignarán después
+            equiposAvanzan.add(Equipo(nombre = "Ganador", logo = R.drawable.defaultteam, esEquipoLiga = false))
+        }
+
+        equiposRonda = equiposAvanzan
+        ronda++
+    }
+
+    // Insertar todos los partidos en la BD
+    partidoCopaDao.insertPartidos(partidosCopa)
+}
+
+fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
