@@ -455,10 +455,9 @@ private suspend fun generarCalendarioCopa(
 ) {
     require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
-    // Barajar equipos
-    var equiposRonda = equipos.shuffled().toMutableList()
-    val todosPartidos = mutableListOf<PartidoCopa>()
-    var idContador = 1 // ID único temporal
+    // IDs únicos temporales
+    var idContador = 1
+
     val rondasNombres = mapOf(
         32 to "Dieciseisavos",
         16 to "Octavos",
@@ -467,67 +466,53 @@ private suspend fun generarCalendarioCopa(
         2 to "Final"
     )
 
-    while (equiposRonda.size > 1) {
+    val todosPartidos = mutableListOf<PartidoCopa>()
 
-        val nombreRonda = rondasNombres[equiposRonda.size] ?: "Ronda"
-
-        val partidosRonda = mutableListOf<PartidoCopa>()
-
-        // Crear partidos de la ronda actual
-        var i = 0
-        while (i + 1 < equiposRonda.size) {
-            partidosRonda.add(
-                PartidoCopa(
-                    id = idContador++,
-                    primerEquipoId = equiposRonda[i].id,
-                    segundoEquipoId = equiposRonda[i + 1].id,
-                    ronda = nombreRonda,
-                    golesPrimerEquipo = 0,
-                    golesSegundoEquipo = 0,
-                    jugado = false
-                )
+    // Primera ronda: partidos con equipos reales
+    var partidosRondaActual = mutableListOf<PartidoCopa>()
+    val equiposBarajados = equipos.shuffled()
+    for (i in equiposBarajados.indices step 2) {
+        partidosRondaActual.add(
+            PartidoCopa(
+                id = idContador++,
+                primerEquipoId = equiposBarajados[i].id,
+                segundoEquipoId = equiposBarajados[i + 1].id,
+                ronda = rondasNombres[equipos.size] ?: "Ronda Inicial"
             )
-            i += 2
-        }
+        )
+    }
+    todosPartidos.addAll(partidosRondaActual)
 
-        todosPartidos.addAll(partidosRonda)
-
-        // Crear partidos de la siguiente ronda (placeholders) y enlazar ganadores
+    // Generar rondas siguientes hasta llegar a un solo partido (la final)
+    while (partidosRondaActual.size > 1) {
         val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
-        i = 0
-        while (i + 1 < partidosRonda.size) {
+        val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size] ?: "Ronda Siguiente"
+
+        var i = 0
+        while (i + 1 < partidosRondaActual.size) {
+            // Crear partido de la siguiente ronda (placeholder)
             val siguientePartido = PartidoCopa(
                 id = idContador++,
-                primerEquipoId = 0,  // placeholder
+                primerEquipoId = 0, // placeholder, se completará cuando se juegue
                 segundoEquipoId = 0,
-                ronda = rondasNombres[equiposRonda.size / 2] ?: "Ronda Siguiente",
-                golesPrimerEquipo = 0,
-                golesSegundoEquipo = 0,
-                jugado = false
+                ronda = nombreSiguienteRonda
             )
             partidosSiguienteRonda.add(siguientePartido)
 
-            // Asignar referencias a los partidos actuales
-            partidosRonda[i].siguientePartidoId = siguientePartido.id
-            partidosRonda[i].posicionEnSiguientePartido = 1
+            // Enlazar los dos partidos actuales al siguiente partido
+            partidosRondaActual[i].siguientePartidoId = siguientePartido.id
+            partidosRondaActual[i].posicionEnSiguientePartido = 1
 
-            partidosRonda[i + 1].siguientePartidoId = siguientePartido.id
-            partidosRonda[i + 1].posicionEnSiguientePartido = 2
+            partidosRondaActual[i + 1].siguientePartidoId = siguientePartido.id
+            partidosRondaActual[i + 1].posicionEnSiguientePartido = 2
 
             i += 2
         }
 
         todosPartidos.addAll(partidosSiguienteRonda)
 
-        // Preparar la "lista de equipos" para la siguiente ronda (solo placeholders)
-        equiposRonda = partidosSiguienteRonda.map {
-            Equipo(
-                id = 0,
-                nombre = "Ganador ${it.ronda}",
-                logo = R.drawable.defaultteam,
-                esEquipoLiga = false
-            )
-        }.toMutableList()
+        // La siguiente ronda se convierte en la ronda actual
+        partidosRondaActual = partidosSiguienteRonda
     }
 
     // Insertar todos los partidos en la base de datos
