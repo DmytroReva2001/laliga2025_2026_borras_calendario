@@ -453,13 +453,14 @@ private suspend fun generarCalendarioCopa(
     equipos: List<Equipo>,
     partidoCopaDao: PartidoCopaDao
 ) {
-    require(equipos.size % 2 == 0) // Debe ser par
+    require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
     var equiposRonda = equipos.shuffled().toMutableList()
     val partidosCopa = mutableListOf<PartidoCopa>()
     var rondaNum = 1
 
     while (equiposRonda.size > 1) {
+
         val nombreRonda = when (equiposRonda.size) {
             32 -> "Dieciseisavos"
             16 -> "Octavos"
@@ -471,8 +472,9 @@ private suspend fun generarCalendarioCopa(
 
         val partidosRonda = mutableListOf<PartidoCopa>()
 
-        // Crear partidos de esta ronda
-        for (i in equiposRonda.indices step 2) {
+        // 🔒 BUCLE SEGURO (AQUÍ ESTÁ LA CLAVE)
+        var i = 0
+        while (i + 1 < equiposRonda.size) {
             partidosRonda.add(
                 PartidoCopa(
                     primerEquipoId = equiposRonda[i].id,
@@ -483,19 +485,17 @@ private suspend fun generarCalendarioCopa(
                     jugado = false
                 )
             )
+            i += 2
         }
 
         partidosCopa.addAll(partidosRonda)
 
-        // Preparar equipos que avanzan (placeholder)
-        val equiposAvanzan = mutableListOf<Equipo>()
-        repeat(equiposRonda.size / 2) {
-            equiposAvanzan.add(
-                Equipo(
-                    nombre = "Ganador $nombreRonda",
-                    logo = R.drawable.defaultteam,
-                    esEquipoLiga = false
-                )
+        // Placeholder de equipos que avanzan
+        val equiposAvanzan = MutableList(equiposRonda.size / 2) {
+            Equipo(
+                nombre = "Ganador $nombreRonda",
+                logo = R.drawable.defaultteam,
+                esEquipoLiga = false
             )
         }
 
@@ -503,7 +503,7 @@ private suspend fun generarCalendarioCopa(
         rondaNum++
     }
 
-    // Insertar todos los partidos en la BD
+    // Insertar todos los partidos
     partidoCopaDao.insertPartidos(partidosCopa)
 }
 
