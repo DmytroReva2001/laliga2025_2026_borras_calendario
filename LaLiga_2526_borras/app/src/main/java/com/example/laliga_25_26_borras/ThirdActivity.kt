@@ -165,7 +165,9 @@ fun ThirdActivityContent(
                     DropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 700.dp) // altura máxima visible
                     ) {
                         itemsDropdown.forEach { item ->
                             DropdownMenuItem(
