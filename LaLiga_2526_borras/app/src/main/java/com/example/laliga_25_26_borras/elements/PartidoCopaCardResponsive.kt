@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.example.laliga_25_26_borras.R
 import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.Partido
+import com.example.laliga_25_26_borras.bd.PartidoCopa
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,11 +22,11 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PartidoCopaCardResponsive(
     db: LigaDatabase,
-    partido: Partido,
+    partido: PartidoCopa,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    var golesLocalUI by remember { mutableStateOf(partido.golesLocal) }
-    var golesVisitanteUI by remember { mutableStateOf(partido.golesVisitante) }
+    var golesLocalUI by remember { mutableStateOf(partido.golesPrimerEquipo) }
+    var golesVisitanteUI by remember { mutableStateOf(partido.golesSegundoEquipo) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
@@ -35,8 +35,8 @@ fun PartidoCopaCardResponsive(
 
     LaunchedEffect(partido) {
         coroutineScope.launch(Dispatchers.IO) {
-            val local = db.equipoDao().getEquipoById(partido.equipoLocalId)
-            val visitante = db.equipoDao().getEquipoById(partido.equipoVisitanteId)
+            val local = db.equipoDao().getEquipoById(partido.primerEquipoId)
+            val visitante = db.equipoDao().getEquipoById(partido.segundoEquipoId)
             withContext(Dispatchers.Main) {
                 equipoLocal = local
                 equipoVisitante = visitante
