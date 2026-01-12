@@ -39,6 +39,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // ------------------------------------------------------------
+        // 🔹 Borrar toda la BD al iniciar (solo para desarrollo)
+        // this.deleteDatabase("liga_database") // 🔹 nombre exacto de tu BD
+        // ------------------------------------------------------------
+
         db = LigaDatabase.getDatabase(this)
 
         setContent {
