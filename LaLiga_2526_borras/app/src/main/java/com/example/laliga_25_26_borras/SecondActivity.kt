@@ -405,11 +405,14 @@ private suspend fun generarCalendario(
     equipos: List<Equipo>,
     partidoDao: PartidoDao
 ) {
-    require(equipos.size % 2 == 0)
-    val n = equipos.size
+    // Solo equipos de Liga
+    val equiposLiga = equipos.filter { it.esEquipoLiga }
+    require(equiposLiga.size % 2 == 0)
+
+    val n = equiposLiga.size
     val jornadasIda = n - 1
     val partidosPorJornada = n / 2
-    val lista = equipos.shuffled().toMutableList()
+    val lista = equiposLiga.shuffled().toMutableList()
     val partidos = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
 
     for (jornada in 1..jornadasIda) {
