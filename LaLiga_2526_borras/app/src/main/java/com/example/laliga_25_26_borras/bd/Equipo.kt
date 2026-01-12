@@ -13,8 +13,6 @@ data class Equipo(
     val logo: Int,
     var puntos: Int = 0,
     var golesMarcados: Int = 0,
-    var golesEncajados: Int = 0
-) : Parcelable {
-    val diferenciaGoles: Int
-        get() = golesMarcados - golesEncajados
-}
+    var golesEncajados: Int = 0,
+    val esEquipoLiga: Boolean = true
+) : Parcelable

@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import com.example.laliga_25_26_borras.bd.Equipo
 
 @Dao
 interface EquipoDao {
@@ -22,4 +21,11 @@ interface EquipoDao {
 
     @Query("SELECT * FROM equipos WHERE id = :equipoId LIMIT 1")
     suspend fun getEquipoById(equipoId: Int): Equipo?
+
+    @Query("SELECT * FROM equipos WHERE esEquipoLiga = 1")
+    suspend fun getEquiposLiga(): List<Equipo>
+
+    @Query("SELECT * FROM equipos WHERE esEquipoLiga = 0")
+    suspend fun getEquiposSoloCopa(): List<Equipo>
+
 }
