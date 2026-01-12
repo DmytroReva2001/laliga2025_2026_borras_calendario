@@ -23,8 +23,8 @@ interface PartidoCopaDao {
     @Query("DELETE FROM partidos_copa")
     suspend fun deleteAllPartidos()
 
-    @Query("UPDATE partidos_copa SET golesPrimerEquipo = :golesLocal, golesSegundoEquipo = :golesVisitante WHERE id = :partidoId")
-    suspend fun updateGoles(partidoId: Int, golesLocal: Int, golesVisitante: Int)
+    @Query("UPDATE partidos_copa SET golesPrimerEquipo = :golesPrimerEquipo, golesSegundoEquipo = :golesSegundoEquipo WHERE id = :partidoId")
+    suspend fun updateGoles(partidoId: Int, golesPrimerEquipo: Int, golesSegundoEquipo: Int)
 
     @Query("UPDATE partidos_copa SET jugado = :jugado WHERE id = :partidoId")
     suspend fun updateJugado(partidoId: Int, jugado: Boolean)
