@@ -72,10 +72,19 @@ fun ThirdActivityContent(
 
         // Creamos dropdown combinando jornadas y rondas (orden simple: primero jornadas, luego rondas)
         val dropdownItems = mutableListOf<String>()
-        jornadasUnicas.forEach { dropdownItems.add("Jornada $it") }
-        rondasUnicas.forEach { dropdownItems.add(it) }
+
+        val rondasIterator = rondasUnicas.iterator()
+
+        for (jornada in jornadasUnicas) {
+            dropdownItems.add("Jornada $jornada")
+
+            if (rondasIterator.hasNext()) {
+                dropdownItems.add(rondasIterator.next())
+            }
+        }
 
         itemsDropdown = dropdownItems
+
         if (dropdownItems.isNotEmpty() && selectedItem == null) {
             selectedItem = dropdownItems.first()
         }
