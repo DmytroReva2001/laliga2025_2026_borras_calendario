@@ -357,7 +357,7 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
             equipos.find { it.id == partidoFinal.primerEquipoId }
         partidoFinal.golesPrimerEquipo < partidoFinal.golesSegundoEquipo ->
             equipos.find { it.id == partidoFinal.segundoEquipoId }
-        else -> null // empate raro, podría manejarse según reglas
+        else -> null
     }
 
     Column(
@@ -386,24 +386,23 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
             modifier = Modifier.size(fondoSize),
             contentAlignment = Alignment.Center
         ) {
-            // Imagen de fondo detrás del logo
+            // Fondo
             Image(
                 painter = painterResource(id = R.drawable.medalla),
                 contentDescription = null,
-                modifier = Modifier.size(fondoSize) // usa el tamaño más grande
+                modifier = Modifier.size(fondoSize)
             )
-
-            // Logo del equipo ganador encima
+            // Logo encima
             Image(
                 painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
                 contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
-                modifier = Modifier.size(logoSize) // tamaño del logo
+                modifier = Modifier.size(logoSize)
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Historial de partidos
+        // Historial de partidos por rondas
         Text(
             "Historial de partidos",
             fontSize = 28.sp,
@@ -411,79 +410,94 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
             modifier = Modifier.padding(vertical = 12.dp)
         )
 
-        Column(modifier = Modifier.fillMaxWidth()) {
-            historial.forEach { partido ->
-                val equipo1 = equipos.find { it.id == partido.primerEquipoId }
-                val equipo2 = equipos.find { it.id == partido.segundoEquipoId }
+        // Agrupar partidos por ronda
+        val partidosPorRonda = historial.groupBy { it.ronda }
 
-                Row(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            partidosPorRonda.forEach { (ronda, partidos) ->
+                // Nombre de la ronda
+                Text(
+                    ronda,
+                    fontSize = 18.sp,
+                    color = Color.DarkGray,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFEFEFEF))
+                        .background(Color(0xFFDADADA))
                         .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        partido.ronda,
-                        modifier = Modifier.width(60.dp),
-                        fontSize = 12.sp
-                    )
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Mostrar los partidos de esa ronda
+                partidos.forEach { partido ->
+                    val equipo1 = equipos.find { it.id == partido.primerEquipoId }
+                    val equipo2 = equipos.find { it.id == partido.segundoEquipoId }
 
                     Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                            .fillMaxWidth()
+                            .background(Color(0xFFEFEFEF))
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Primer equipo
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Image(
-                                painter = painterResource(id = equipo1?.logo ?: R.drawable.undefinedteam),
-                                contentDescription = equipo1?.nombre,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                equipo1?.nombre ?: "",
-                                fontSize = 10.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                            // Primer equipo
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = equipo1?.logo ?: R.drawable.undefinedteam),
+                                    contentDescription = equipo1?.nombre,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    equipo1?.nombre ?: "",
+                                    fontSize = 10.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
 
-                        // Resultado
-                        Box(
-                            modifier = Modifier.width(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "${partido.golesPrimerEquipo}:${partido.golesSegundoEquipo}",
-                                fontSize = 12.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                            // Resultado
+                            Box(
+                                modifier = Modifier.width(40.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "${partido.golesPrimerEquipo}:${partido.golesSegundoEquipo}",
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
 
-                        // Segundo equipo
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Image(
-                                painter = painterResource(id = equipo2?.logo ?: R.drawable.undefinedteam),
-                                contentDescription = equipo2?.nombre,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                equipo2?.nombre ?: "",
-                                fontSize = 10.sp,
-                                textAlign = TextAlign.Center
-                            )
+                            // Segundo equipo
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = equipo2?.logo ?: R.drawable.undefinedteam),
+                                    contentDescription = equipo2?.nombre,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    equipo2?.nombre ?: "",
+                                    fontSize = 10.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
+                    HorizontalDivider(color = Color.Gray, thickness = 1.dp)
                 }
-                HorizontalDivider(color = Color.Gray, thickness = 1.dp)
+
+                Spacer(modifier = Modifier.height(12.dp)) // separador entre rondas
             }
         }
     }
