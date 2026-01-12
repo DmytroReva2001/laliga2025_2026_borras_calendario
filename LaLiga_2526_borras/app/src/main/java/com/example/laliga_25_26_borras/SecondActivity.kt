@@ -506,5 +506,4 @@ private suspend fun generarCalendarioCopa(
     // Insertar todos los partidos
     partidoCopaDao.insertPartidos(partidosCopa)
 }
-
 fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
