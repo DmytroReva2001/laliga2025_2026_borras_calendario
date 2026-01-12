@@ -1,30 +1,9 @@
 package com.example.laliga_25_26_borras.elements
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,8 +25,8 @@ fun PartidoCopaCardResponsive(
     partido: Partido,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
-    var golesLocalUI by remember { mutableIntStateOf(partido.golesLocal) }
-    var golesVisitanteUI by remember { mutableIntStateOf(partido.golesVisitante) }
+    var golesLocalUI by remember { mutableStateOf(partido.golesLocal) }
+    var golesVisitanteUI by remember { mutableStateOf(partido.golesVisitante) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
@@ -83,7 +62,7 @@ fun PartidoCopaCardResponsive(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                EquipoCopaCardResponsive(db, equipoLocal, partido.jornada)
+                EquipoCopaCardResponsive(equipoLocal)
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -145,7 +124,7 @@ fun PartidoCopaCardResponsive(
                     }
                 }
 
-                EquipoCopaCardResponsive(db, equipoVisitante, partido.jornada)
+                EquipoCopaCardResponsive(equipoVisitante)
             }
 
             Button(
@@ -173,7 +152,8 @@ fun PartidoCopaCardResponsive(
 }
 
 @Composable
-fun EquipoCopaCardResponsive(db: LigaDatabase, equipo: Equipo?, jornadaActual: Int) {
+fun EquipoCopaCardResponsive(equipo: Equipo?) {
+    // Esta tarjeta NO muestra historial de partidos
     Card(
         modifier = Modifier
             .width(100.dp)
@@ -197,18 +177,6 @@ fun EquipoCopaCardResponsive(db: LigaDatabase, equipo: Equipo?, jornadaActual: I
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (equipo != null) {
-                LastThreeMatchesRow(db, equipo.id, jornadaActual)
-            } else {
-                Box(
-                    modifier = Modifier
-                        .height(20.dp)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "NJ", fontSize = 12.sp)
-                }
-            }
         }
     }
 }
