@@ -264,16 +264,53 @@ fun SecondActivityContent() {
 
                 Button(
                     onClick = {
-                        if (equiposLista.size < 3) {
-                            Toast.makeText(context, "Se necesitan al menos 3 equipos", Toast.LENGTH_SHORT).show()
+                        if (equiposLista.size < 2) {
+                            Toast.makeText(
+                                context,
+                                "Se necesitan al menos 2 equipos",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         } else {
+
+                            val botLogos = listOf(
+                                R.drawable.defaultteam,
+                                R.drawable.defaultteam2,
+                                R.drawable.defaultteam3,
+                                R.drawable.defaultteam4
+                            )
+
+                            var botCreado = false
+                            var botIndex = 0
+
+                            // 1️⃣ Si es impar, crear el primer Bot
                             if (equiposLista.size % 2 != 0) {
                                 equiposLista.add(
                                     Equipo(
                                         nombre = "Bot",
-                                        logo = R.drawable.defaultteam
+                                        logo = botLogos[botIndex]
                                     )
                                 )
+                                botCreado = true
+                                botIndex = 1
+                            }
+
+                            // 2️⃣ Rellenar hasta mínimo 6 equipos
+                            while (equiposLista.size < 6) {
+
+                                val logo = if (botCreado) {
+                                    botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
+                                } else {
+                                    botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
+                                }
+
+                                equiposLista.add(
+                                    Equipo(
+                                        nombre = "Bot",
+                                        logo = logo
+                                    )
+                                )
+
+                                botIndex++
                             }
 
                             coroutineScope.launch(Dispatchers.IO) {
