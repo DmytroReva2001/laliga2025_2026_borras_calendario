@@ -455,23 +455,31 @@ private suspend fun generarCalendarioCopa(
 ) {
     require(equipos.size % 2 == 0) // Debe ser par
 
-    // Lista de equipos que avanzarán en cada ronda
     var equiposRonda = equipos.shuffled().toMutableList()
-    var ronda = 1
     val partidosCopa = mutableListOf<PartidoCopa>()
+    var rondaNum = 1
 
-    // Mientras haya más de 1 equipo, seguimos creando partidos
     while (equiposRonda.size > 1) {
+        val nombreRonda = when (equiposRonda.size) {
+            32 -> "Dieciseisavos"
+            16 -> "Octavos"
+            8 -> "Cuartos"
+            4 -> "Semifinales"
+            2 -> "Final"
+            else -> "Ronda $rondaNum"
+        }
+
         val partidosRonda = mutableListOf<PartidoCopa>()
 
-        // Se emparejan de 2 en 2
-        repeat(equiposRonda.size / 2) {
+        // Crear partidos de esta ronda
+        for (i in equiposRonda.indices step 2) {
             partidosRonda.add(
                 PartidoCopa(
-                    primerEquipoId = 0,
-                    segundoEquipoId = 0,
+                    primerEquipoId = equiposRonda[i].id,
+                    segundoEquipoId = equiposRonda[i + 1].id,
                     golesPrimerEquipo = 0,
                     golesSegundoEquipo = 0,
+                    ronda = nombreRonda,
                     jugado = false
                 )
             )
@@ -479,15 +487,20 @@ private suspend fun generarCalendarioCopa(
 
         partidosCopa.addAll(partidosRonda)
 
-        // Preparar siguiente ronda: mitad de equipos avanzan
+        // Preparar equipos que avanzan (placeholder)
         val equiposAvanzan = mutableListOf<Equipo>()
         repeat(equiposRonda.size / 2) {
-            // Placeholder, los ganadores reales se asignarán después
-            equiposAvanzan.add(Equipo(nombre = "Ganador", logo = R.drawable.defaultteam, esEquipoLiga = false))
+            equiposAvanzan.add(
+                Equipo(
+                    nombre = "Ganador $nombreRonda",
+                    logo = R.drawable.defaultteam,
+                    esEquipoLiga = false
+                )
+            )
         }
 
         equiposRonda = equiposAvanzan
-        ronda++
+        rondaNum++
     }
 
     // Insertar todos los partidos en la BD
