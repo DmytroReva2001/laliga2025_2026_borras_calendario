@@ -49,6 +49,8 @@ import com.example.laliga_25_26_borras.bd.PartidoDao
 import com.example.laliga_25_26_borras.dlg.EditarEquipoDlg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,6 +88,9 @@ fun SecondActivityContent() {
     val editingEquipoIndex = rememberSaveable { mutableStateOf<Int?>(null) }
 
     val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
+
+    val copaDelReyChecked = rememberSaveable { mutableStateOf(false) }
+    val supercopaChecked = rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -193,6 +198,46 @@ fun SecondActivityContent() {
                             }
                         }
                     }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = copaDelReyChecked.value,
+                        onCheckedChange = { copaDelReyChecked.value = it },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = Color(0xFF0066CC)
+                        )
+                    )
+                    Text(
+                        text = "Copa del Rey",
+                        fontSize = 16.sp
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = supercopaChecked.value,
+                        onCheckedChange = { supercopaChecked.value = it },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = Color(0xFF0066CC)
+                        )
+                    )
+                    Text(
+                        text = "Supercopa",
+                        fontSize = 16.sp
+                    )
                 }
             }
 
