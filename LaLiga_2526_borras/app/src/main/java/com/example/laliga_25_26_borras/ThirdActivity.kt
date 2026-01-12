@@ -159,13 +159,30 @@ fun ThirdActivityContent(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text(
-                            text = when (val sel = selectedItem) {
-                                is DropdownItem.Jornada -> "Jornada ${sel.numero}"
-                                is DropdownItem.Ronda -> sel.nombre
-                                null -> ""
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            selectedItem?.let { sel ->
+                                Image(
+                                    painter = painterResource(
+                                        id = when (sel) {
+                                            is DropdownItem.Jornada -> R.drawable.iconlaliga
+                                            is DropdownItem.Ronda -> R.drawable.iconcopa
+                                        }
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .padding(end = 8.dp)
+                                )
+                                Text(
+                                    text = when (sel) {
+                                        is DropdownItem.Jornada -> "Jornada ${sel.numero}"
+                                        is DropdownItem.Ronda -> sel.nombre
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
 
                     DropdownMenu(
