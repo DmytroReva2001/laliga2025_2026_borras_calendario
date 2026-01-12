@@ -86,7 +86,7 @@ fun ThirdActivityContent(
 
     // selectedItem no nullable, con Saver
     var selectedItem by rememberSaveable(stateSaver = dropdownItemSaver) {
-        mutableStateOf<DropdownItem>(DropdownItem.Jornada(1))
+        mutableStateOf(DropdownItem.Jornada(1))
     }
 
     // Cargar itemsDropdown y partidos iniciales

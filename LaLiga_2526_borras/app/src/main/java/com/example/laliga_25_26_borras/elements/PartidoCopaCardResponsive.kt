@@ -167,12 +167,12 @@ fun EquipoCopaCardResponsive(equipo: Equipo?) {
                 .padding(horizontal = 4.dp)
         ) {
             Image(
-                painter = painterResource(id = equipo?.logo ?: R.drawable.defaultteam),
+                painter = painterResource(id = equipo?.logo ?: R.drawable.undefinedteam),
                 contentDescription = equipo?.nombre,
                 modifier = Modifier.size(50.dp)
             )
             Text(
-                text = equipo?.nombre ?: "Desconocido",
+                text = equipo?.nombre ?: "Por definir",
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
