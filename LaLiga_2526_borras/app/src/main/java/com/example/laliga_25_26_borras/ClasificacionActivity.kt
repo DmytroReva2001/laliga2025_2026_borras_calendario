@@ -378,12 +378,29 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Logo campeón
-        Image(
-            painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
-            contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
-            modifier = Modifier.size(100.dp)
-        )
+        // Logo campeón con fondo
+        val logoSize = 120.dp
+        val fondoSize = 160.dp
+
+        Box(
+            modifier = Modifier.size(fondoSize),
+            contentAlignment = Alignment.Center
+        ) {
+            // Imagen de fondo detrás del logo
+            Image(
+                painter = painterResource(id = R.drawable.medalla),
+                contentDescription = null,
+                modifier = Modifier.size(fondoSize) // usa el tamaño más grande
+            )
+
+            // Logo del equipo ganador encima
+            Image(
+                painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
+                contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
+                modifier = Modifier.size(logoSize) // tamaño del logo
+            )
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Historial de partidos
