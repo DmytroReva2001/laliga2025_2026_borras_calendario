@@ -349,6 +349,17 @@ fun ContenidoLaLiga(
 
 @Composable
 fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
+    // Buscar partido final
+    val partidoFinal = historial.find { it.ronda.equals("Final", ignoreCase = true) && it.jugado }
+    val equipoGanador = when {
+        partidoFinal == null -> null
+        partidoFinal.golesPrimerEquipo > partidoFinal.golesSegundoEquipo ->
+            equipos.find { it.id == partidoFinal.primerEquipoId }
+        partidoFinal.golesPrimerEquipo < partidoFinal.golesSegundoEquipo ->
+            equipos.find { it.id == partidoFinal.segundoEquipoId }
+        else -> null // empate raro, podría manejarse según reglas
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -367,10 +378,10 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Logo campeón (por ahora undefinedteam)
+        // Logo campeón
         Image(
-            painter = painterResource(id = R.drawable.undefinedteam),
-            contentDescription = "Equipo campeón",
+            painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
+            contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
             modifier = Modifier.size(100.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
