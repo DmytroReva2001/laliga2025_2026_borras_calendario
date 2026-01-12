@@ -28,6 +28,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// 🔹 Modelo tipado para dropdown
+sealed class DropdownItem {
+    data class Jornada(val numero: Int) : DropdownItem()
+    data class Ronda(val nombre: String) : DropdownItem()
+}
+
 class ThirdActivity : ComponentActivity() {
 
     private lateinit var db: LigaDatabase
@@ -57,8 +63,8 @@ fun ThirdActivityContent(
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var itemsDropdown by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedItem by rememberSaveable { mutableStateOf<String?>(null) }
+    var itemsDropdown by remember { mutableStateOf<List<DropdownItem>>(emptyList()) }
+    var selectedItem by rememberSaveable { mutableStateOf<DropdownItem?>(null) }
     var partidosMostrados by remember { mutableStateOf<List<Any>>(emptyList()) } // Puede ser Partido o PartidoCopa
     var expanded by remember { mutableStateOf(false) }
 
@@ -70,49 +76,40 @@ fun ThirdActivityContent(
         val jornadasUnicas = partidosLiga.map { it.jornada }.distinct().sorted()
         val rondasUnicas = partidosCopa.map { it.ronda }.distinct()
 
-        // Creamos dropdown combinando jornadas y rondas (orden simple: primero jornadas, luego rondas)
-        val dropdownItems = mutableListOf<String>()
-
+        // Creamos dropdown combinando jornadas y rondas intercalados
+        val dropdownItems = mutableListOf<DropdownItem>()
         val rondasIterator = rondasUnicas.iterator()
 
         for (jornada in jornadasUnicas) {
-            dropdownItems.add("Jornada $jornada")
-
+            dropdownItems.add(DropdownItem.Jornada(jornada))
             if (rondasIterator.hasNext()) {
-                dropdownItems.add(rondasIterator.next())
+                dropdownItems.add(DropdownItem.Ronda(rondasIterator.next()))
             }
         }
 
         itemsDropdown = dropdownItems
-
-        if (dropdownItems.isNotEmpty() && selectedItem == null) {
-            selectedItem = dropdownItems.first()
-        }
+        selectedItem = dropdownItems.firstOrNull()
 
         // Cargar partidos iniciales
         selectedItem?.let { sel ->
-            partidosMostrados = when {
-                sel.startsWith("Jornada") -> {
-                    val j = sel.removePrefix("Jornada ").toInt()
-                    partidosLiga.filter { it.jornada == j }
-                }
-                else -> partidosCopa.filter { it.ronda == sel }
+            partidosMostrados = when (sel) {
+                is DropdownItem.Jornada -> partidosLiga.filter { it.jornada == sel.numero }
+                is DropdownItem.Ronda -> partidosCopa.filter { it.ronda == sel.nombre }
             }
         }
     }
 
-    fun refreshPartidos(sel: String) {
+    fun refreshPartidos(item: DropdownItem) {
         coroutineScope.launch(Dispatchers.IO) {
-            val partidosMostradosLocal = when {
-                sel.startsWith("Jornada") -> {
-                    val j = sel.removePrefix("Jornada ").toInt()
-                    db.partidoDao().getAllPartidos().filter { it.jornada == j }
-                }
-                else -> db.partidoCopaDao().getAllPartidosCopa().filter { it.ronda == sel }
+            val partidos = when (item) {
+                is DropdownItem.Jornada -> db.partidoDao().getAllPartidos()
+                    .filter { it.jornada == item.numero }
+                is DropdownItem.Ronda -> db.partidoCopaDao().getAllPartidosCopa()
+                    .filter { it.ronda == item.nombre }
             }
 
             withContext(Dispatchers.Main) {
-                partidosMostrados = partidosMostradosLocal
+                partidosMostrados = partidos
             }
         }
     }
@@ -148,10 +145,12 @@ fun ThirdActivityContent(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Dropdown de jornadas y rondas
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)) {
+                // Dropdown de jornadas y rondas con iconos
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                ) {
                     Button(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -160,21 +159,51 @@ fun ThirdActivityContent(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text(selectedItem ?: "")
+                        Text(
+                            text = when (val sel = selectedItem) {
+                                is DropdownItem.Jornada -> "Jornada ${sel.numero}"
+                                is DropdownItem.Ronda -> sel.nombre
+                                null -> ""
+                            }
+                        )
                     }
+
                     DropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 700.dp) // altura máxima visible
+                            .heightIn(max = 700.dp)
                     ) {
                         itemsDropdown.forEach { item ->
                             DropdownMenuItem(
-                                text = { Text(item) },
+                                text = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Image(
+                                            painter = painterResource(
+                                                id = when (item) {
+                                                    is DropdownItem.Jornada -> R.drawable.iconlaliga
+                                                    is DropdownItem.Ronda -> R.drawable.iconcopa
+                                                }
+                                            ),
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .padding(end = 8.dp)
+                                        )
+                                        Text(
+                                            text = when (item) {
+                                                is DropdownItem.Jornada -> "Jornada ${item.numero}"
+                                                is DropdownItem.Ronda -> item.nombre
+                                            }
+                                        )
+                                    }
+                                },
                                 onClick = {
-                                    expanded = false
                                     selectedItem = item
+                                    expanded = false
                                     refreshPartidos(item)
                                 }
                             )
