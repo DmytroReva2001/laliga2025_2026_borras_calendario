@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +47,7 @@ class ThirdActivity : ComponentActivity() {
             ThirdActivityContent(
                 db = db,
                 onSalir = {
-                    val intent = Intent(this, MainActivity::class.java)
-                    startActivity(intent)
+                    startActivity(Intent(this, MainActivity::class.java))
                     finish()
                 }
             )
@@ -64,9 +64,30 @@ fun ThirdActivityContent(
     val context = LocalContext.current
 
     var itemsDropdown by remember { mutableStateOf<List<DropdownItem>>(emptyList()) }
-    var selectedItem by rememberSaveable { mutableStateOf<DropdownItem?>(null) }
-    var partidosMostrados by remember { mutableStateOf<List<Any>>(emptyList()) } // Puede ser Partido o PartidoCopa
+    var partidosMostrados by remember { mutableStateOf<List<Any>>(emptyList()) }
     var expanded by remember { mutableStateOf(false) }
+
+    // ✅ Saver para DropdownItem
+    val dropdownItemSaver = Saver<DropdownItem, Pair<String, String>>(
+        save = {
+            when (it) {
+                is DropdownItem.Jornada -> "J" to it.numero.toString()
+                is DropdownItem.Ronda -> "R" to it.nombre
+            }
+        },
+        restore = {
+            when (it.first) {
+                "J" -> DropdownItem.Jornada(it.second.toInt())
+                "R" -> DropdownItem.Ronda(it.second)
+                else -> DropdownItem.Jornada(1)
+            }
+        }
+    )
+
+    // selectedItem no nullable, con Saver
+    var selectedItem by rememberSaveable(stateSaver = dropdownItemSaver) {
+        mutableStateOf<DropdownItem>(DropdownItem.Jornada(1))
+    }
 
     // Cargar itemsDropdown y partidos iniciales
     LaunchedEffect(Unit) {
@@ -76,10 +97,9 @@ fun ThirdActivityContent(
         val jornadasUnicas = partidosLiga.map { it.jornada }.distinct().sorted()
         val rondasUnicas = partidosCopa.map { it.ronda }.distinct()
 
-        // Creamos dropdown combinando jornadas y rondas intercalados
+        // Dropdown combinando jornadas y rondas
         val dropdownItems = mutableListOf<DropdownItem>()
         val rondasIterator = rondasUnicas.iterator()
-
         for (jornada in jornadasUnicas) {
             dropdownItems.add(DropdownItem.Jornada(jornada))
             if (rondasIterator.hasNext()) {
@@ -88,14 +108,12 @@ fun ThirdActivityContent(
         }
 
         itemsDropdown = dropdownItems
-        selectedItem = dropdownItems.firstOrNull()
+        selectedItem = dropdownItems.firstOrNull() ?: DropdownItem.Jornada(1)
 
         // Cargar partidos iniciales
-        selectedItem?.let { sel ->
-            partidosMostrados = when (sel) {
-                is DropdownItem.Jornada -> partidosLiga.filter { it.jornada == sel.numero }
-                is DropdownItem.Ronda -> partidosCopa.filter { it.ronda == sel.nombre }
-            }
+        partidosMostrados = when (val sel = selectedItem) {
+            is DropdownItem.Jornada -> partidosLiga.filter { it.jornada == sel.numero }
+            is DropdownItem.Ronda -> partidosCopa.filter { it.ronda == sel.nombre }
         }
     }
 
@@ -107,7 +125,6 @@ fun ThirdActivityContent(
                 is DropdownItem.Ronda -> db.partidoCopaDao().getAllPartidosCopa()
                     .filter { it.ronda == item.nombre }
             }
-
             withContext(Dispatchers.Main) {
                 partidosMostrados = partidos
             }
@@ -145,12 +162,8 @@ fun ThirdActivityContent(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Dropdown de jornadas y rondas con iconos
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                ) {
+                // Dropdown de jornadas y rondas
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Button(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -159,45 +172,35 @@ fun ThirdActivityContent(
                             contentColor = Color.Black
                         )
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            selectedItem?.let { sel ->
-                                Image(
-                                    painter = painterResource(
-                                        id = when (sel) {
-                                            is DropdownItem.Jornada -> R.drawable.iconlaliga
-                                            is DropdownItem.Ronda -> R.drawable.iconcopa
-                                        }
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .padding(end = 8.dp)
-                                )
-                                Text(
-                                    text = when (sel) {
-                                        is DropdownItem.Jornada -> "Jornada ${sel.numero}"
-                                        is DropdownItem.Ronda -> sel.nombre
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(
+                                    id = when (selectedItem) {
+                                        is DropdownItem.Jornada -> R.drawable.iconlaliga
+                                        is DropdownItem.Ronda -> R.drawable.iconcopa
                                     }
-                                )
-                            }
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp).padding(end = 8.dp)
+                            )
+                            Text(
+                                text = when (selectedItem) {
+                                    is DropdownItem.Jornada -> "Jornada ${(selectedItem as DropdownItem.Jornada).numero}"
+                                    is DropdownItem.Ronda -> (selectedItem as DropdownItem.Ronda).nombre
+                                }
+                            )
                         }
                     }
 
                     DropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 700.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 700.dp)
                     ) {
                         itemsDropdown.forEach { item ->
                             DropdownMenuItem(
                                 text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Image(
                                             painter = painterResource(
                                                 id = when (item) {
@@ -206,9 +209,7 @@ fun ThirdActivityContent(
                                                 }
                                             ),
                                             contentDescription = null,
-                                            modifier = Modifier
-                                                .size(24.dp)
-                                                .padding(end = 8.dp)
+                                            modifier = Modifier.size(24.dp).padding(end = 8.dp)
                                         )
                                         Text(
                                             text = when (item) {
@@ -254,7 +255,7 @@ fun ThirdActivityContent(
                                             db.partidoDao().updateGoles(partido.id, golesLocalUI, golesVisitanteUI)
                                             db.partidoDao().updateJugado(partido.id, true)
                                         }
-                                        refreshPartidos(selectedItem!!)
+                                        refreshPartidos(selectedItem)
                                     }
                                 }
                             )
@@ -270,7 +271,7 @@ fun ThirdActivityContent(
                                             db.partidoCopaDao().updateGoles(partido.id, golesLocalUI, golesVisitanteUI)
                                             db.partidoCopaDao().updateJugado(partido.id, true)
                                         }
-                                        refreshPartidos(selectedItem!!)
+                                        refreshPartidos(selectedItem)
                                     }
                                 }
                             )
@@ -291,27 +292,17 @@ fun ThirdActivityContent(
                         containerColor = Color.Red,
                         contentColor = Color.White
                     ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Salir")
-                }
+                    modifier = Modifier.weight(1f).height(50.dp)
+                ) { Text("Salir") }
 
                 Button(
-                    onClick = {
-                        context.startActivity(Intent(context, ClasificacionActivity::class.java))
-                    },
+                    onClick = { context.startActivity(Intent(context, ClasificacionActivity::class.java)) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF0066CC),
                         contentColor = Color.White
                     ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Clasificación")
-                }
+                    modifier = Modifier.weight(1f).height(50.dp)
+                ) { Text("Clasificación") }
             }
         }
     }
