@@ -52,8 +52,16 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     var historial by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var expandedEquipos by remember { mutableStateOf(false) }
 
+    // Seleccionar competición correspondiente
+    var expandedDropdown by remember { mutableStateOf(false) }
+    var opcionSeleccionada by rememberSaveable { mutableStateOf("LaLiga") }
+    var hayMasCompeticiones by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
+            val partidosCopa = db.partidoCopaDao().getAllPartidosCopa()
+            hayMasCompeticiones = partidosCopa.isNotEmpty()
+
             equipos = db.equipoDao().getAllEquipos()
             val tabla = equipos.map { EquipoClasificacion(it.id, it.nombre, it.logo) }
                 .associateBy { it.id }
@@ -113,7 +121,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.laliga),
+            painter = painterResource(id = R.drawable.iconlaliga),
             contentDescription = "Fondo LaLiga",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -125,6 +133,58 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 .padding(12.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            if (hayMasCompeticiones) {
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Button(
+                        onClick = { expandedDropdown = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.LightGray,
+                            contentColor = Color.Black
+                        )
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Imagen según la opción seleccionada
+                            val imagen = if (opcionSeleccionada == "LaLiga") R.drawable.laliga else R.drawable.iconcopa
+                            Image(
+                                painter = painterResource(id = imagen),
+                                contentDescription = opcionSeleccionada,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(opcionSeleccionada)
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = expandedDropdown,
+                        onDismissRequest = { expandedDropdown = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf("LaLiga" to R.drawable.laliga, "Copa del Rey" to R.drawable.iconcopa).forEach { (nombre, logo) ->
+                            DropdownMenuItem(
+                                onClick = {
+                                    opcionSeleccionada = nombre
+                                    expandedDropdown = false
+                                    // Aquí luego puedes actualizar tus tablas según la competición
+                                },
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Image(
+                                            painter = painterResource(id = logo),
+                                            contentDescription = nombre,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(nombre)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             // Tabla Clasificación
             Text(
                 text = "Clasificación",
