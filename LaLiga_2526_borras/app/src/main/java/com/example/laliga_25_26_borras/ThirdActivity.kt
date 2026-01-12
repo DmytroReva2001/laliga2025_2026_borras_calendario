@@ -264,6 +264,12 @@ fun ThirdActivityContent(
                                 partido = partido,
                                 onFinalizar = { golesLocalUI, golesVisitanteUI, modificar ->
                                     coroutineScope.launch(Dispatchers.IO) {
+                                        val ganadorId = when {
+                                            golesLocalUI > golesVisitanteUI -> partido.primerEquipoId
+                                            golesVisitanteUI > golesLocalUI -> partido.segundoEquipoId
+                                            else -> null // empate (opcional: gestionar penales)
+                                        }
+
                                         if (modificar) {
                                             db.partidoCopaDao().updateGoles(partido.id, 0, 0)
                                             db.partidoCopaDao().updateJugado(partido.id, false)
@@ -271,6 +277,21 @@ fun ThirdActivityContent(
                                             db.partidoCopaDao().updateGoles(partido.id, golesLocalUI, golesVisitanteUI)
                                             db.partidoCopaDao().updateJugado(partido.id, true)
                                         }
+
+                                        // Actualizar siguiente partido si hay ganador
+                                        if (!modificar && ganadorId != null && partido.siguientePartidoId != null) {
+                                            val siguientePartido = db.partidoCopaDao().getPartidoById(partido.siguientePartidoId!!)
+                                            if (siguientePartido != null) {
+                                                if (partido.posicionEnSiguientePartido == 1) {
+                                                    siguientePartido.primerEquipoId = ganadorId
+                                                } else {
+                                                    siguientePartido.segundoEquipoId = ganadorId
+                                                }
+                                                db.partidoCopaDao().insertPartidoCopa(siguientePartido) // REPLACE
+                                            }
+                                        }
+
+                                        // Refrescar UI
                                         refreshPartidos(selectedItem)
                                     }
                                 }

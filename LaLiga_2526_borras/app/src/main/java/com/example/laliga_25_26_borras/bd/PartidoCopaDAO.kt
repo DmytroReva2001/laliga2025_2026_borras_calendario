@@ -31,4 +31,7 @@ interface PartidoCopaDao {
 
     @Query("SELECT * FROM partidos_copa WHERE jugado = 1")
     suspend fun getPartidosJugados(): List<PartidoCopa>
+
+    @Query("SELECT * FROM partidos_copa WHERE id = :partidoId LIMIT 1")
+    suspend fun getPartidoById(partidoId: Int): PartidoCopa?
 }

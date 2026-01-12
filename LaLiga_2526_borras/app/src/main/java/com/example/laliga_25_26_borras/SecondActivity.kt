@@ -455,55 +455,82 @@ private suspend fun generarCalendarioCopa(
 ) {
     require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
+    // Barajar equipos
     var equiposRonda = equipos.shuffled().toMutableList()
-    val partidosCopa = mutableListOf<PartidoCopa>()
-    var rondaNum = 1
+    val todosPartidos = mutableListOf<PartidoCopa>()
+    var idContador = 1 // ID único temporal
+    val rondasNombres = mapOf(
+        32 to "Dieciseisavos",
+        16 to "Octavos",
+        8 to "Cuartos",
+        4 to "Semifinales",
+        2 to "Final"
+    )
 
     while (equiposRonda.size > 1) {
 
-        val nombreRonda = when (equiposRonda.size) {
-            32 -> "Dieciseisavos"
-            16 -> "Octavos"
-            8 -> "Cuartos"
-            4 -> "Semifinales"
-            2 -> "Final"
-            else -> "Ronda $rondaNum"
-        }
+        val nombreRonda = rondasNombres[equiposRonda.size] ?: "Ronda"
 
         val partidosRonda = mutableListOf<PartidoCopa>()
 
-        // 🔒 BUCLE SEGURO (AQUÍ ESTÁ LA CLAVE)
+        // Crear partidos de la ronda actual
         var i = 0
         while (i + 1 < equiposRonda.size) {
             partidosRonda.add(
                 PartidoCopa(
+                    id = idContador++,
                     primerEquipoId = equiposRonda[i].id,
                     segundoEquipoId = equiposRonda[i + 1].id,
+                    ronda = nombreRonda,
                     golesPrimerEquipo = 0,
                     golesSegundoEquipo = 0,
-                    ronda = nombreRonda,
                     jugado = false
                 )
             )
             i += 2
         }
 
-        partidosCopa.addAll(partidosRonda)
+        todosPartidos.addAll(partidosRonda)
 
-        // Placeholder de equipos que avanzan
-        val equiposAvanzan = MutableList(equiposRonda.size / 2) {
+        // Crear partidos de la siguiente ronda (placeholders) y enlazar ganadores
+        val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
+        i = 0
+        while (i + 1 < partidosRonda.size) {
+            val siguientePartido = PartidoCopa(
+                id = idContador++,
+                primerEquipoId = 0,  // placeholder
+                segundoEquipoId = 0,
+                ronda = rondasNombres[equiposRonda.size / 2] ?: "Ronda Siguiente",
+                golesPrimerEquipo = 0,
+                golesSegundoEquipo = 0,
+                jugado = false
+            )
+            partidosSiguienteRonda.add(siguientePartido)
+
+            // Asignar referencias a los partidos actuales
+            partidosRonda[i].siguientePartidoId = siguientePartido.id
+            partidosRonda[i].posicionEnSiguientePartido = 1
+
+            partidosRonda[i + 1].siguientePartidoId = siguientePartido.id
+            partidosRonda[i + 1].posicionEnSiguientePartido = 2
+
+            i += 2
+        }
+
+        todosPartidos.addAll(partidosSiguienteRonda)
+
+        // Preparar la "lista de equipos" para la siguiente ronda (solo placeholders)
+        equiposRonda = partidosSiguienteRonda.map {
             Equipo(
-                nombre = "Ganador $nombreRonda",
+                id = 0,
+                nombre = "Ganador ${it.ronda}",
                 logo = R.drawable.defaultteam,
                 esEquipoLiga = false
             )
-        }
-
-        equiposRonda = equiposAvanzan
-        rondaNum++
+        }.toMutableList()
     }
 
-    // Insertar todos los partidos
-    partidoCopaDao.insertPartidos(partidosCopa)
+    // Insertar todos los partidos en la base de datos
+    partidoCopaDao.insertPartidos(todosPartidos)
 }
 fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
