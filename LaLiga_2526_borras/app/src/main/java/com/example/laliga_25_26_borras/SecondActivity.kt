@@ -343,7 +343,7 @@ fun SecondActivityContent() {
                                 generarCalendario(equiposBD, partidoDao)
 
                                 if (copaDelReyChecked.value)
-                                    generarCalendarioCopa(equiposBD, partidoCopaDao)
+                                    generarCalendarioCopas(equiposBD, partidoCopaDao, supercopaChecked.value)
 
                                 launch(Dispatchers.Main) {
                                     val intent = Intent(context, ThirdActivity::class.java)
@@ -449,13 +449,13 @@ private suspend fun generarCalendario(
     }
     partidoDao.insertPartidos(partidos + partidosVuelta)
 }
-private suspend fun generarCalendarioCopa(
+private suspend fun generarCalendarioCopas(
     equipos: List<Equipo>,
-    partidoCopaDao: PartidoCopaDao
+    partidoCopaDao: PartidoCopaDao,
+    supercopaActiva: Boolean
 ) {
     require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
-    // IDs únicos temporales
     var idContador = 1
 
     val rondasNombres = mapOf(
@@ -468,7 +468,7 @@ private suspend fun generarCalendarioCopa(
 
     val todosPartidos = mutableListOf<PartidoCopa>()
 
-    // Primera ronda: partidos con equipos reales
+    // Primera ronda
     var partidosRondaActual = mutableListOf<PartidoCopa>()
     val equiposBarajados = equipos.shuffled()
     for (i in equiposBarajados.indices step 2) {
@@ -483,23 +483,21 @@ private suspend fun generarCalendarioCopa(
     }
     todosPartidos.addAll(partidosRondaActual)
 
-    // Generar rondas siguientes hasta llegar a un solo partido (la final)
+    // Generar rondas siguientes
     while (partidosRondaActual.size > 1) {
         val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
         val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size] ?: "Ronda Siguiente"
 
         var i = 0
         while (i + 1 < partidosRondaActual.size) {
-            // Crear partido de la siguiente ronda (placeholder)
             val siguientePartido = PartidoCopa(
                 id = idContador++,
-                primerEquipoId = 0, // placeholder, se completará cuando se juegue
+                primerEquipoId = 0,
                 segundoEquipoId = 0,
                 ronda = nombreSiguienteRonda
             )
             partidosSiguienteRonda.add(siguientePartido)
 
-            // Enlazar los dos partidos actuales al siguiente partido
             partidosRondaActual[i].siguientePartidoId = siguientePartido.id
             partidosRondaActual[i].posicionEnSiguientePartido = 1
 
@@ -510,12 +508,20 @@ private suspend fun generarCalendarioCopa(
         }
 
         todosPartidos.addAll(partidosSiguienteRonda)
-
-        // La siguiente ronda se convierte en la ronda actual
         partidosRondaActual = partidosSiguienteRonda
     }
 
-    // Insertar todos los partidos en la base de datos
+    // Supercopa
+    if (supercopaActiva) {
+        todosPartidos.add(
+            PartidoCopa(
+                primerEquipoId = 0,
+                segundoEquipoId = 0,
+                ronda = "Final Supercopa"
+            )
+        )
+    }
+
     partidoCopaDao.insertPartidos(todosPartidos)
 }
 fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
