@@ -1,5 +1,6 @@
 package com.example.laliga_25_26_borras.elements
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -7,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,7 @@ fun PartidoCopaCardResponsive(
     partido: PartidoCopa,
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     var golesLocalUI by remember { mutableStateOf(partido.golesPrimerEquipo) }
     var golesVisitanteUI by remember { mutableStateOf(partido.golesSegundoEquipo) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
@@ -130,8 +133,13 @@ fun PartidoCopaCardResponsive(
             Button(
                 onClick = {
                     if (editEnabled) {
-                        onFinalizar(golesLocalUI, golesVisitanteUI, false)
-                        editEnabled = false
+                        // ⚠️ Comprobar empate
+                        if (golesLocalUI == golesVisitanteUI) {
+                            Toast.makeText(context, "No se admiten empates en eliminatorias", Toast.LENGTH_SHORT).show()
+                        } else {
+                            onFinalizar(golesLocalUI, golesVisitanteUI, false)
+                            editEnabled = false
+                        }
                     } else {
                         onFinalizar(golesLocalUI, golesVisitanteUI, true)
                         editEnabled = true
