@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 
 @Dao
 interface PartidoCopaDao {
@@ -34,4 +35,9 @@ interface PartidoCopaDao {
 
     @Query("SELECT * FROM partidos_copa WHERE id = :partidoId LIMIT 1")
     suspend fun getPartidoById(partidoId: Int): PartidoCopa?
+
+    @Query("SELECT * FROM partidos_copa WHERE ronda = :ronda LIMIT 1")
+    suspend fun getPartidoPorRonda(ronda: String): PartidoCopa?
+    @Update
+    suspend fun updatePartido(partido: PartidoCopa)
 }

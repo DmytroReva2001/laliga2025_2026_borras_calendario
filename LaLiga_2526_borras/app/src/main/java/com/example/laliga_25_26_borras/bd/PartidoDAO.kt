@@ -31,4 +31,10 @@ interface PartidoDao {
 
     @Query("SELECT * FROM partidos WHERE jugado = 1")
     suspend fun getPartidosJugados(): List<Partido>
+
+    @Query("SELECT * FROM partidos WHERE jornada <= :jornadaLimite ")
+    suspend fun getPartidosHastaJornada(jornadaLimite: Int): List<Partido>
+
+    @Query("SELECT COUNT(*) FROM partidos WHERE jornada <= :jornadaLimite AND jugado = 0")
+    suspend fun countPartidosNoJugadosHastaJornada(jornadaLimite: Int): Int
 }

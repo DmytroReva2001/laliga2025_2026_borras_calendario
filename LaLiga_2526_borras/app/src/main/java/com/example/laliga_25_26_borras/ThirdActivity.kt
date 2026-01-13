@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import com.example.laliga_25_26_borras.bd.Partido
 import com.example.laliga_25_26_borras.bd.PartidoCopa
@@ -119,12 +120,41 @@ fun ThirdActivityContent(
 
     fun refreshPartidos(item: DropdownItem) {
         coroutineScope.launch(Dispatchers.IO) {
-            val partidos = when (item) {
-                is DropdownItem.Jornada -> db.partidoDao().getAllPartidos()
-                    .filter { it.jornada == item.numero }
-                is DropdownItem.Ronda -> db.partidoCopaDao().getAllPartidosCopa()
-                    .filter { it.ronda == item.nombre }
+
+            // 🔹 Procedimiento extra SOLO para Supercopa
+            if (item is DropdownItem.Ronda && item.nombre == "Final Supercopa") {
+
+                val index = itemsDropdown.indexOf(item)
+                val elementoPrevio = itemsDropdown.getOrNull(index - 1)
+
+                if (elementoPrevio is DropdownItem.Jornada) {
+
+                    val lider = calcularLider(db, elementoPrevio.numero)
+
+                    if (lider != null) {
+                        val partidoCopaDao = db.partidoCopaDao()
+                        val supercopa = partidoCopaDao.getPartidoPorRonda("Final Supercopa")
+
+                        // 🔐 Evitar reasignar si ya está asignado
+                        if (supercopa != null && supercopa.segundoEquipoId == 0) {
+                            supercopa.segundoEquipoId = lider.id
+                            partidoCopaDao.updatePartido(supercopa)
+                        }
+                    }
+                }
             }
+
+            // 🔹 Cargar partidos (solo lectura)
+            val partidos = when (item) {
+                is DropdownItem.Jornada ->
+                    db.partidoDao().getAllPartidos()
+                        .filter { it.jornada == item.numero }
+
+                is DropdownItem.Ronda ->
+                    db.partidoCopaDao().getAllPartidosCopa()
+                        .filter { it.ronda == item.nombre }
+            }
+
             withContext(Dispatchers.Main) {
                 partidosMostrados = partidos
             }
@@ -327,4 +357,64 @@ fun ThirdActivityContent(
             }
         }
     }
+}
+suspend fun calcularLider(
+    db: LigaDatabase,
+    jornadaLimite: Int
+): Equipo? {
+
+    val partidoDao = db.partidoDao()
+    val equipoDao = db.equipoDao()
+
+    // 1️⃣ Verificar que TODOS los partidos estén jugados
+    val pendientes = partidoDao.countPartidosNoJugadosHastaJornada(jornadaLimite)
+    if (pendientes > 0) return null
+
+    // 2️⃣ Obtener partidos
+    val partidos = partidoDao.getPartidosHastaJornada(jornadaLimite)
+
+    // 3️⃣ Estructura de clasificación
+    data class Clasif(
+        var puntos: Int = 0,
+        var golesFavor: Int = 0,
+        var golesContra: Int = 0
+    )
+
+    val tabla = mutableMapOf<Int, Clasif>()
+
+    fun equipo(id: Int) = tabla.getOrPut(id) { Clasif() }
+
+    // 4️⃣ Calcular clasificación
+    partidos.forEach { p ->
+
+        val local = equipo(p.equipoLocalId)
+        val visitante = equipo(p.equipoVisitanteId)
+
+        local.golesFavor += p.golesLocal
+        local.golesContra += p.golesVisitante
+
+        visitante.golesFavor += p.golesVisitante
+        visitante.golesContra += p.golesLocal
+
+        when {
+            p.golesLocal > p.golesVisitante -> local.puntos += 3
+            p.golesLocal < p.golesVisitante -> visitante.puntos += 3
+            else -> {
+                local.puntos += 1
+                visitante.puntos += 1
+            }
+        }
+    }
+
+    // 5️⃣ Determinar líder
+    val liderId = tabla.maxWithOrNull(
+        compareBy<Map.Entry<Int, Clasif>>(
+            { it.value.puntos },
+            { it.value.golesFavor - it.value.golesContra },
+            { it.value.golesFavor }
+        )
+    )?.key ?: return null
+
+    // 6️⃣ Devolver equipo real desde BD
+    return equipoDao.getEquipoById(liderId)
 }
