@@ -67,7 +67,9 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             hayMasCompeticiones = partidosCopa.isNotEmpty()
 
             // Clasificación LaLiga
-            val tabla = equipos.map { EquipoClasificacion(it.id, it.nombre, it.logo) }
+            val tabla = equipos
+                .filter { it.esEquipoLiga }
+                .map { EquipoClasificacion(it.id, it.nombre, it.logo) }
                 .associateBy { it.id }
                 .toMutableMap()
 
