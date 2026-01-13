@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [Equipo::class, Partido::class, PartidoCopa::class], version = 1)
+@Database(entities = [Equipo::class, Partido::class, PartidoCopa::class], version = 3)
 abstract class LigaDatabase : RoomDatabase() {
     abstract fun equipoDao(): EquipoDao
     abstract fun partidoDao(): PartidoDao
