@@ -88,11 +88,9 @@ fun SecondActivityContent() {
 
     val dialogState = rememberSaveable { mutableStateOf(false) }
     val editingEquipoIndex = rememberSaveable { mutableStateOf<Int?>(null) }
-
     val confirmDeleteState = remember { mutableStateOf<Pair<Boolean, Int?>>(false to null) }
 
     val copaDelReyChecked = rememberSaveable { mutableStateOf(false) }
-    val supercopaChecked = rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -221,23 +219,7 @@ fun SecondActivityContent() {
                         )
                     )
                     Text(
-                        text = "Copa del Rey",
-                        fontSize = 16.sp
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = supercopaChecked.value,
-                        onCheckedChange = { supercopaChecked.value = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = Color(0xFF0066CC)
-                        )
-                    )
-                    Text(
-                        text = "Supercopa",
+                        text = "\uD83C\uDFC6 Copa del Rey | Supercopa de España",
                         fontSize = 16.sp
                     )
                 }
@@ -343,7 +325,7 @@ fun SecondActivityContent() {
                                 generarCalendario(equiposBD, partidoDao)
 
                                 if (copaDelReyChecked.value)
-                                    generarCalendarioCopas(equiposBD, partidoCopaDao, supercopaChecked.value)
+                                    generarCalendarioCopas(equiposBD, partidoCopaDao)
 
                                 launch(Dispatchers.Main) {
                                     val intent = Intent(context, ThirdActivity::class.java)
@@ -451,8 +433,7 @@ private suspend fun generarCalendario(
 }
 private suspend fun generarCalendarioCopas(
     equipos: List<Equipo>,
-    partidoCopaDao: PartidoCopaDao,
-    supercopaActiva: Boolean
+    partidoCopaDao: PartidoCopaDao
 ) {
     require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
@@ -513,10 +494,9 @@ private suspend fun generarCalendarioCopas(
     }
 
     // 🔹 3️⃣ Enlazar final de Copa con Supercopa (si está activa)
-    if (supercopaActiva) {
         val finalCopa = todosPartidos.find { it.ronda == "Final" }
         val partidoSupercopa = PartidoCopa(
-            id = idContador++,
+            id = idContador + 1,
             primerEquipoId = finalCopa?.id ?: 0, // placeholder: ganador de Copa
             segundoEquipoId = 0, // placeholder: equipo puntero Liga
             ronda = "Final Supercopa"
@@ -526,7 +506,6 @@ private suspend fun generarCalendarioCopas(
         // 🔹 Enlazar final de la Copa con la Supercopa
         finalCopa?.siguientePartidoId = partidoSupercopa.id
         finalCopa?.posicionEnSiguientePartido = 1
-    }
 
     partidoCopaDao.insertPartidos(todosPartidos)
 }
