@@ -205,13 +205,12 @@ fun ThirdActivityContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
                                 painter = painterResource(
-                                    id = when (selectedItem) {
-                                        is DropdownItem.Jornada -> R.drawable.iconlaliga
-                                        is DropdownItem.Ronda -> R.drawable.iconcopa
-                                    }
+                                    id = iconoDropdown(selectedItem)
                                 ),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp).padding(end = 8.dp)
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .padding(end = 8.dp)
                             )
                             Text(
                                 text = when (selectedItem) {
@@ -233,13 +232,12 @@ fun ThirdActivityContent(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Image(
                                             painter = painterResource(
-                                                id = when (item) {
-                                                    is DropdownItem.Jornada -> R.drawable.iconlaliga
-                                                    is DropdownItem.Ronda -> R.drawable.iconcopa
-                                                }
+                                                id = iconoDropdown(item)
                                             ),
                                             contentDescription = null,
-                                            modifier = Modifier.size(24.dp).padding(end = 8.dp)
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .padding(end = 8.dp)
                                         )
                                         Text(
                                             text = when (item) {
@@ -417,4 +415,15 @@ suspend fun calcularLider(
 
     // 6️⃣ Devolver equipo real desde BD
     return equipoDao.getEquipoById(liderId)
+}
+fun iconoDropdown(item: DropdownItem): Int {
+    return when (item) {
+        is DropdownItem.Jornada -> R.drawable.iconlaliga
+        is DropdownItem.Ronda -> {
+            if (item.nombre == "Final Supercopa")
+                R.drawable.iconsupercopa
+            else
+                R.drawable.iconcopa
+        }
+    }
 }
