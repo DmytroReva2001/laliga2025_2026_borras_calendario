@@ -27,5 +27,4 @@ interface EquipoDao {
 
     @Query("SELECT * FROM equipos WHERE esEquipoLiga = 0")
     suspend fun getEquiposSoloCopa(): List<Equipo>
-
 }
