@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
 
     private fun borrarBaseDeDatos() {
         this.deleteDatabase("liga_database")
-        Toast.makeText(this, "Base de datos borrada", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Aplicación restablecida", Toast.LENGTH_SHORT).show()
     }
 
     @Composable
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
         AlertDialog(
             onDismissRequest = onCancel,
             title = { Text("Confirmar eliminación") },
-            text = { Text("¿Seguro que quieres eliminar la base de datos? Esta acción no se puede deshacer.") },
+            text = { Text("¿Seguro que quieres restablecer la aplicación? Esta acción no se puede deshacer.") },
             confirmButton = {
                 Button(onClick = onConfirm) {
                     Text("Sí")
