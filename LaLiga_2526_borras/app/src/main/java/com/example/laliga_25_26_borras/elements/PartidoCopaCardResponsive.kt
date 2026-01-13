@@ -133,12 +133,17 @@ fun PartidoCopaCardResponsive(
             Button(
                 onClick = {
                     if (editEnabled) {
-                        // ⚠️ Comprobar empate
-                        if (golesLocalUI == golesVisitanteUI) {
-                            Toast.makeText(context, "No se admiten empates en eliminatorias", Toast.LENGTH_SHORT).show()
-                        } else {
-                            onFinalizar(golesLocalUI, golesVisitanteUI, false)
-                            editEnabled = false
+                        when {
+                            !equipoLocal.estaDefinido() || !equipoVisitante.estaDefinido() -> {
+                                Toast.makeText(context, "No es posible finalizar partido sin equipos definidos", Toast.LENGTH_SHORT).show()
+                            }
+                            golesLocalUI == golesVisitanteUI -> {
+                                Toast.makeText(context, "No se admiten empates en eliminatorias", Toast.LENGTH_SHORT).show()
+                            }
+                            else -> {
+                                onFinalizar(golesLocalUI, golesVisitanteUI, false)
+                                editEnabled = false
+                            }
                         }
                     } else {
                         onFinalizar(golesLocalUI, golesVisitanteUI, true)
@@ -157,6 +162,10 @@ fun PartidoCopaCardResponsive(
             }
         }
     }
+}
+
+fun Equipo?.estaDefinido(): Boolean {
+    return this != null && this.nombre != "Por definir" && this.logo != R.drawable.undefinedteam
 }
 
 @Composable
