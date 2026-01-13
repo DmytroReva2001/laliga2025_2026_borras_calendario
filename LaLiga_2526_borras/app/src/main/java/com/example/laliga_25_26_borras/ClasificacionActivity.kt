@@ -43,11 +43,11 @@ class ClasificacionActivity : ComponentActivity() {
 fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
 
-    // Estados
     var equipos by remember { mutableStateOf<List<Equipo>>(emptyList()) }
     var clasificacion by remember { mutableStateOf<List<EquipoClasificacion>>(emptyList()) }
     var historialLiga by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var historialCopa by remember { mutableStateOf<List<PartidoCopa>>(emptyList()) }
+
     var equipoSeleccionadoId by rememberSaveable { mutableStateOf<Int?>(null) }
     var expandedEquipos by remember { mutableStateOf(false) }
 
@@ -68,7 +68,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
             // Clasificación LaLiga
             val tabla = equipos
-                .filter { it.esEquipoLiga }
+                .filter { it.esEquipoLiga } // solo equipos de liga
                 .map { EquipoClasificacion(it.id, it.nombre, it.logo) }
                 .associateBy { it.id }
                 .toMutableMap()
@@ -122,21 +122,20 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Imagen de fondo
         Image(
             painter = painterResource(id = R.drawable.laliga),
-            contentDescription = "Fondo LaLiga",
+            contentDescription = "Fondo",
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
         )
 
-        // Contenido principal
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(12.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+
             // --- Dropdown competiciones ---
             if (hayMasCompeticiones) {
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -146,12 +145,13 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            val imagen = if (opcionSeleccionada == "LaLiga") R.drawable.iconlaliga else R.drawable.iconcopa
-                            Image(
-                                painter = painterResource(id = imagen),
-                                contentDescription = opcionSeleccionada,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            val imagen = when(opcionSeleccionada) {
+                                "LaLiga" -> R.drawable.iconlaliga
+                                "Copa del Rey" -> R.drawable.iconcopa
+                                "Supercopa" -> R.drawable.iconsupercopa
+                                else -> R.drawable.iconlaliga
+                            }
+                            Image(painter = painterResource(id = imagen), contentDescription = opcionSeleccionada, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(opcionSeleccionada)
                         }
@@ -162,16 +162,16 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                         onDismissRequest = { expandedDropdown = false },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        listOf("LaLiga" to R.drawable.iconlaliga, "Copa del Rey" to R.drawable.iconcopa).forEach { (nombre, logo) ->
+                        listOf(
+                            "LaLiga" to R.drawable.iconlaliga,
+                            "Copa del Rey" to R.drawable.iconcopa,
+                            "Supercopa" to R.drawable.iconsupercopa
+                        ).forEach { (nombre, logo) ->
                             DropdownMenuItem(
                                 onClick = { opcionSeleccionada = nombre; expandedDropdown = false },
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(
-                                            painter = painterResource(id = logo),
-                                            contentDescription = nombre,
-                                            modifier = Modifier.size(24.dp)
-                                        )
+                                        Image(painter = painterResource(id = logo), contentDescription = nombre, modifier = Modifier.size(24.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(nombre)
                                     }
@@ -181,6 +181,8 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             // --- Contenido según competición ---
             when (opcionSeleccionada) {
@@ -200,6 +202,10 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     equipos = equipos,
                     historial = historialCopa
                 )
+                "Supercopa" -> ContenidoSupercopa(
+                    equipos = equipos,
+                    historial = historialCopa
+                )
             }
 
             Spacer(modifier = Modifier.height(64.dp))
@@ -213,6 +219,85 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 ) { Text("Volver") }
             }
         }
+    }
+}
+
+// --- CONTENIDOS ---
+
+@Composable
+fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
+    val finalSupercopa = historial.find { it.ronda.equals("Final Supercopa", ignoreCase = true) && it.jugado }
+    val equipoGanador = when {
+        finalSupercopa == null -> null
+        finalSupercopa.golesPrimerEquipo > finalSupercopa.golesSegundoEquipo -> equipos.find { it.id == finalSupercopa.primerEquipoId }
+        finalSupercopa.golesPrimerEquipo < finalSupercopa.golesSegundoEquipo -> equipos.find { it.id == finalSupercopa.segundoEquipoId }
+        else -> null
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Supercopa", fontSize = 28.sp, color = Color.Black)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Image(
+            painter = painterResource(id = R.drawable.supercopaimg),
+            contentDescription = "Supercopa",
+            modifier = Modifier.size(150.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val logoSize = 120.dp
+        val fondoSize = 160.dp
+        Box(modifier = Modifier.size(fondoSize), contentAlignment = Alignment.Center) {
+            Image(painter = painterResource(id = R.drawable.medalla), contentDescription = null, modifier = Modifier.size(fondoSize))
+            Image(painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
+                contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
+                modifier = Modifier.size(logoSize)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        finalSupercopa?.let { partido ->
+            val equipo1 = equipos.find { it.id == partido.primerEquipoId }
+            val equipo2 = equipos.find { it.id == partido.segundoEquipoId }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFEFEFEF))
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                        Image(painter = painterResource(id = equipo1?.logo ?: R.drawable.undefinedteam),
+                            contentDescription = equipo1?.nombre, modifier = Modifier.size(20.dp))
+                        Text(equipo1?.nombre ?: "", fontSize = 10.sp, textAlign = TextAlign.Center)
+                    }
+
+                    Box(modifier = Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+                        Text("${partido.golesPrimerEquipo}:${partido.golesSegundoEquipo}", fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                        Image(painter = painterResource(id = equipo2?.logo ?: R.drawable.undefinedteam),
+                            contentDescription = equipo2?.nombre, modifier = Modifier.size(20.dp))
+                        Text(equipo2?.nombre ?: "", fontSize = 10.sp, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        } ?: Text("Final de la Supercopa aún no jugada", fontSize = 14.sp, color = Color.Gray)
     }
 }
 
