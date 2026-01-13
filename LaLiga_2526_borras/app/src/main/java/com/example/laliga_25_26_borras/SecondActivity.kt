@@ -468,7 +468,7 @@ private suspend fun generarCalendarioCopas(
 
     val todosPartidos = mutableListOf<PartidoCopa>()
 
-    // Primera ronda
+    // 🔹 1️⃣ Primera ronda
     var partidosRondaActual = mutableListOf<PartidoCopa>()
     val equiposBarajados = equipos.shuffled()
     for (i in equiposBarajados.indices step 2) {
@@ -483,7 +483,7 @@ private suspend fun generarCalendarioCopas(
     }
     todosPartidos.addAll(partidosRondaActual)
 
-    // Generar rondas siguientes
+    // 🔹 2️⃣ Generar rondas hasta la final de la Copa
     while (partidosRondaActual.size > 1) {
         val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
         val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size] ?: "Ronda Siguiente"
@@ -492,12 +492,13 @@ private suspend fun generarCalendarioCopas(
         while (i + 1 < partidosRondaActual.size) {
             val siguientePartido = PartidoCopa(
                 id = idContador++,
-                primerEquipoId = 0,
-                segundoEquipoId = 0,
+                primerEquipoId = 0, // placeholder
+                segundoEquipoId = 0, // placeholder
                 ronda = nombreSiguienteRonda
             )
             partidosSiguienteRonda.add(siguientePartido)
 
+            // 🔹 Enlazar partidos actuales con el siguiente partido
             partidosRondaActual[i].siguientePartidoId = siguientePartido.id
             partidosRondaActual[i].posicionEnSiguientePartido = 1
 
@@ -511,17 +512,31 @@ private suspend fun generarCalendarioCopas(
         partidosRondaActual = partidosSiguienteRonda
     }
 
-    // Supercopa
+    // 🔹 3️⃣ Enlazar final de Copa con Supercopa (si está activa)
     if (supercopaActiva) {
-        todosPartidos.add(
-            PartidoCopa(
-                primerEquipoId = 0,
-                segundoEquipoId = 0,
-                ronda = "Final Supercopa"
-            )
+        val finalCopa = todosPartidos.find { it.ronda == "Final" }
+        val partidoSupercopa = PartidoCopa(
+            id = idContador++,
+            primerEquipoId = finalCopa?.let { it.id } ?: 0, // placeholder: ganador de Copa
+            segundoEquipoId = 0, // placeholder: equipo puntero Liga
+            ronda = "Final Supercopa"
         )
+        todosPartidos.add(partidoSupercopa)
+
+        // 🔹 Enlazar final de la Copa con la Supercopa
+        finalCopa?.siguientePartidoId = partidoSupercopa.id
+        finalCopa?.posicionEnSiguientePartido = 1
     }
 
     partidoCopaDao.insertPartidos(todosPartidos)
+}
+
+// Función auxiliar para obtener el ganador de un partido
+fun obtenerGanador(partido: PartidoCopa): Int {
+    return when {
+        partido.golesPrimerEquipo > partido.golesSegundoEquipo -> partido.primerEquipoId
+        partido.golesSegundoEquipo > partido.golesPrimerEquipo -> partido.segundoEquipoId
+        else -> 0 // empate o no jugado aún
+    }
 }
 fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
