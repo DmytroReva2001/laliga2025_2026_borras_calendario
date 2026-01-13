@@ -121,7 +121,6 @@ fun ThirdActivityContent(
     fun refreshPartidos(item: DropdownItem) {
         coroutineScope.launch(Dispatchers.IO) {
 
-            // 🔹 Procedimiento extra SOLO para Supercopa
             if (item is DropdownItem.Ronda && item.nombre == "Final Supercopa") {
 
                 val index = itemsDropdown.indexOf(item)
@@ -129,29 +128,48 @@ fun ThirdActivityContent(
 
                 if (elementoPrevio is DropdownItem.Jornada) {
 
-                    val lider = calcularLider(db, elementoPrevio.numero)
+                    val clasificados = calcularEquiposOrdenados(
+                        db = db,
+                        jornadaLimite = elementoPrevio.numero
+                    )
 
-                    if (lider != null) {
+                    if (clasificados.isNotEmpty()) {
+
                         val partidoCopaDao = db.partidoCopaDao()
                         val supercopa = partidoCopaDao.getPartidoPorRonda("Final Supercopa")
 
-                        // 🔐 Evitar reasignar si ya está asignado
-                        if (supercopa != null && supercopa.segundoEquipoId == 0) {
-                            supercopa.segundoEquipoId = lider.id
-                            partidoCopaDao.updatePartido(supercopa)
+                        if (supercopa != null) {
+
+                            val campeonCopaId = supercopa.primerEquipoId
+
+                            // 🔍 Buscar el primer equipo de liga que NO sea el campeón de copa
+                            val rivalLiga = clasificados.firstOrNull {
+                                it.id != campeonCopaId
+                            }
+
+                            // 🔐 Asignar solo si es distinto y no estaba ya asignado
+                            if (
+                                rivalLiga != null &&
+                                supercopa.segundoEquipoId != rivalLiga.id
+                            ) {
+                                supercopa.segundoEquipoId = rivalLiga.id
+                                partidoCopaDao.updatePartido(supercopa)
+                            }
                         }
                     }
                 }
             }
 
-            // 🔹 Cargar partidos (solo lectura)
+            // 🔹 Cargar partidos
             val partidos = when (item) {
                 is DropdownItem.Jornada ->
-                    db.partidoDao().getAllPartidos()
+                    db.partidoDao()
+                        .getAllPartidos()
                         .filter { it.jornada == item.numero }
 
                 is DropdownItem.Ronda ->
-                    db.partidoCopaDao().getAllPartidosCopa()
+                    db.partidoCopaDao()
+                        .getAllPartidosCopa()
                         .filter { it.ronda == item.nombre }
             }
 
@@ -356,43 +374,39 @@ fun ThirdActivityContent(
         }
     }
 }
-suspend fun calcularLider(
+suspend fun calcularEquiposOrdenados(
     db: LigaDatabase,
     jornadaLimite: Int
-): Equipo? {
+): List<Equipo> {
 
     val partidoDao = db.partidoDao()
     val equipoDao = db.equipoDao()
 
-    // 1️⃣ Verificar que TODOS los partidos estén jugados
+    // Si hay partidos sin jugar → no hacer nada
     val pendientes = partidoDao.countPartidosNoJugadosHastaJornada(jornadaLimite)
-    if (pendientes > 0) return null
+    if (pendientes > 0) return emptyList()
 
-    // 2️⃣ Obtener partidos
     val partidos = partidoDao.getPartidosHastaJornada(jornadaLimite)
+    val equiposLiga = equipoDao.getAllEquipos().filter { it.esEquipoLiga }
 
-    // 3️⃣ Estructura de clasificación
     data class Clasif(
         var puntos: Int = 0,
-        var golesFavor: Int = 0,
-        var golesContra: Int = 0
+        var gf: Int = 0,
+        var gc: Int = 0
     )
 
     val tabla = mutableMapOf<Int, Clasif>()
 
-    fun equipo(id: Int) = tabla.getOrPut(id) { Clasif() }
+    fun eq(id: Int) = tabla.getOrPut(id) { Clasif() }
 
-    // 4️⃣ Calcular clasificación
     partidos.forEach { p ->
+        val local = eq(p.equipoLocalId)
+        val visitante = eq(p.equipoVisitanteId)
 
-        val local = equipo(p.equipoLocalId)
-        val visitante = equipo(p.equipoVisitanteId)
-
-        local.golesFavor += p.golesLocal
-        local.golesContra += p.golesVisitante
-
-        visitante.golesFavor += p.golesVisitante
-        visitante.golesContra += p.golesLocal
+        local.gf += p.golesLocal
+        local.gc += p.golesVisitante
+        visitante.gf += p.golesVisitante
+        visitante.gc += p.golesLocal
 
         when {
             p.golesLocal > p.golesVisitante -> local.puntos += 3
@@ -404,17 +418,16 @@ suspend fun calcularLider(
         }
     }
 
-    // 5️⃣ Determinar líder
-    val liderId = tabla.maxWithOrNull(
-        compareBy<Map.Entry<Int, Clasif>>(
-            { it.value.puntos },
-            { it.value.golesFavor - it.value.golesContra },
-            { it.value.golesFavor }
+    return equiposLiga
+        .mapNotNull { equipo ->
+            tabla[equipo.id]?.let { equipo to it }
+        }
+        .sortedWith(
+            compareByDescending<Pair<Equipo, Clasif>> { it.second.puntos }
+                .thenByDescending { it.second.gf - it.second.gc }
+                .thenByDescending { it.second.gf }
         )
-    )?.key ?: return null
-
-    // 6️⃣ Devolver equipo real desde BD
-    return equipoDao.getEquipoById(liderId)
+        .map { it.first }
 }
 fun iconoDropdown(item: DropdownItem): Int {
     return when (item) {
