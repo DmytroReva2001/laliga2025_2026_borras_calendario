@@ -141,7 +141,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Button(
                         onClick = { expandedDropdown = true },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray, contentColor = Color.Black)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
