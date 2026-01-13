@@ -517,7 +517,7 @@ private suspend fun generarCalendarioCopas(
         val finalCopa = todosPartidos.find { it.ronda == "Final" }
         val partidoSupercopa = PartidoCopa(
             id = idContador++,
-            primerEquipoId = finalCopa?.let { it.id } ?: 0, // placeholder: ganador de Copa
+            primerEquipoId = finalCopa?.id ?: 0, // placeholder: ganador de Copa
             segundoEquipoId = 0, // placeholder: equipo puntero Liga
             ronda = "Final Supercopa"
         )
@@ -529,14 +529,5 @@ private suspend fun generarCalendarioCopas(
     }
 
     partidoCopaDao.insertPartidos(todosPartidos)
-}
-
-// Función auxiliar para obtener el ganador de un partido
-fun obtenerGanador(partido: PartidoCopa): Int {
-    return when {
-        partido.golesPrimerEquipo > partido.golesSegundoEquipo -> partido.primerEquipoId
-        partido.golesSegundoEquipo > partido.golesPrimerEquipo -> partido.segundoEquipoId
-        else -> 0 // empate o no jugado aún
-    }
 }
 fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
