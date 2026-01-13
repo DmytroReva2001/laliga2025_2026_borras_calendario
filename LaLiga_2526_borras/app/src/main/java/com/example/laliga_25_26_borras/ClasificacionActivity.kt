@@ -59,7 +59,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
             // Equipos
-            equipos = db.equipoDao().getEquiposLiga()
+            equipos = db.equipoDao().getAllEquipos()
 
             // Partidos de Copa
             val partidosCopa = db.partidoCopaDao().getAllPartidosCopa()
