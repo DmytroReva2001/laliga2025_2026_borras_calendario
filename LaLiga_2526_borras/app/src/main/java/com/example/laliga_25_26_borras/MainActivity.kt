@@ -7,25 +7,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.lifecycleScope
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import kotlinx.coroutines.Dispatchers
@@ -35,22 +33,30 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     private lateinit var db: LigaDatabase
+    private var showConfirmDialog by mutableStateOf(false) // estado para mostrar el diálogo
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // ------------------------------------------------------------
-        // 🔹 Borrar toda la BD al iniciar (solo para desarrollo)
-        // this.deleteDatabase("liga_database") // 🔹 nombre exacto de tu BD
-        // ------------------------------------------------------------
 
         db = LigaDatabase.getDatabase(this)
 
         setContent {
             FondoConImagenYBotones(
                 onNuevaTemporada = { empezarTemporada() },
-                onContinuarTemporada = { continuarTemporada() }
+                onContinuarTemporada = { continuarTemporada() },
+                onBorrarBD = { showConfirmDialog = true }
             )
+
+            // Diálogo de confirmación
+            if (showConfirmDialog) {
+                ConfirmarBorradoDialog(
+                    onConfirm = {
+                        borrarBaseDeDatos()
+                        showConfirmDialog = false
+                    },
+                    onCancel = { showConfirmDialog = false }
+                )
+            }
         }
     }
 
@@ -74,16 +80,66 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun borrarBaseDeDatos() {
+        this.deleteDatabase("liga_database")
+        Toast.makeText(this, "Base de datos borrada", Toast.LENGTH_SHORT).show()
+    }
+
+    @Composable
+    fun ConfirmarBorradoDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+        AlertDialog(
+            onDismissRequest = onCancel,
+            title = { Text("Confirmar eliminación") },
+            text = { Text("¿Seguro que quieres eliminar la base de datos? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                Button(onClick = onConfirm) {
+                    Text("Sí")
+                }
+            },
+            dismissButton = {
+                Button(onClick = onCancel) {
+                    Text("No")
+                }
+            }
+        )
+    }
+
     @Composable
     fun FondoConImagenYBotones(
         onNuevaTemporada: () -> Unit,
-        onContinuarTemporada: () -> Unit
+        onContinuarTemporada: () -> Unit,
+        onBorrarBD: () -> Unit
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF003054))
         ) {
+            // --- Botón restaurar esquina superior derecha ---
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 65.dp, end = 20.dp)
+                    .zIndex(10f), // asegura que esté al frente
+                contentAlignment = Alignment.TopEnd
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Color.Yellow)
+                        .clickable { onBorrarBD() }
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.reset),
+                        contentDescription = "Restaurar App",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
@@ -95,7 +151,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
-                        .padding(bottom = 150.dp), // ⬆️ SUBE LA IMAGEN
+                        .padding(bottom = 150.dp),
                     contentScale = ContentScale.FillWidth
                 )
             }
