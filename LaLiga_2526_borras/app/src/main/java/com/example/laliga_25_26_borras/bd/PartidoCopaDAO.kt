@@ -24,6 +24,9 @@ interface PartidoCopaDao {
     @Query("SELECT * FROM partidos_copa WHERE ronda LIKE '%Supercopa%'")
     suspend fun getAllPartidosSupercopa(): List<PartidoCopa>
 
+    @Query("SELECT * FROM partidos_copa WHERE ronda LIKE '%Supercopa%' AND ronda LIKE '%Semifinales%'")
+    suspend fun getSemifinalesSupercopa(): List<PartidoCopa>
+
     @Query("SELECT * FROM partidos_copa WHERE primerEquipoId = :equipoId OR segundoEquipoId = :equipoId")
     suspend fun getPartidosDeEquipo(equipoId: Int): List<PartidoCopa>
 
@@ -42,8 +45,8 @@ interface PartidoCopaDao {
     @Query("SELECT * FROM partidos_copa WHERE id = :partidoId LIMIT 1")
     suspend fun getPartidoById(partidoId: Int): PartidoCopa?
 
-    @Query("SELECT * FROM partidos_copa WHERE ronda = :ronda LIMIT 1")
-    suspend fun getPartidoPorRonda(ronda: String): PartidoCopa?
+    @Query("SELECT * FROM partidos_copa WHERE ronda = :ronda")
+    suspend fun getPartidoPorRonda(ronda: String): List<PartidoCopa>
     @Update
     suspend fun updatePartido(partido: PartidoCopa)
 }

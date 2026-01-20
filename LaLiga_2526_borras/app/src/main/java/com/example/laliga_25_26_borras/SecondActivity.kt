@@ -520,17 +520,6 @@ private suspend fun generarCalendarioCopas(
             ronda = "Supercopa | Final"
         )
 
-        // 🔹 Enlazar finalistas de Copa a semifinales DIFERENTES
-        finalCopa?.let {
-            // Finalista 1 → Semi 1
-            it.siguientePartidoId = semifinalSupercopa1.id
-            it.posicionEnSiguientePartido = 1
-
-            // Finalista 2 → Semi 2
-            it.siguientePartidoId = semifinalSupercopa2.id
-            it.posicionEnSiguientePartido = 1
-        }
-
         // 🔹 Enlazar semifinales con la final
         semifinalSupercopa1.siguientePartidoId = finalSupercopa.id
         semifinalSupercopa1.posicionEnSiguientePartido = 1
