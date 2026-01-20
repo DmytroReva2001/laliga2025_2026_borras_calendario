@@ -16,7 +16,13 @@ interface PartidoCopaDao {
     suspend fun insertPartidos(partidos: List<PartidoCopa>)
 
     @Query("SELECT * FROM partidos_copa")
-    suspend fun getAllPartidosCopa(): List<PartidoCopa>
+    suspend fun getAllPartidosCopas(): List<PartidoCopa>
+
+    @Query("SELECT * FROM partidos_copa WHERE ronda NOT LIKE '%Supercopa%'")
+    suspend fun getAllPartidosCopaDelRey(): List<PartidoCopa>
+
+    @Query("SELECT * FROM partidos_copa WHERE ronda LIKE '%Supercopa%'")
+    suspend fun getAllPartidosSupercopa(): List<PartidoCopa>
 
     @Query("SELECT * FROM partidos_copa WHERE primerEquipoId = :equipoId OR segundoEquipoId = :equipoId")
     suspend fun getPartidosDeEquipo(equipoId: Int): List<PartidoCopa>

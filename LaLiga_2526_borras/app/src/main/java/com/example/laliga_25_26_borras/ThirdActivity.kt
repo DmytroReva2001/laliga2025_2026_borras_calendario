@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import com.example.laliga_25_26_borras.bd.Partido
 import com.example.laliga_25_26_borras.bd.PartidoCopa
@@ -93,19 +92,32 @@ fun ThirdActivityContent(
     // Cargar itemsDropdown y partidos iniciales
     LaunchedEffect(Unit) {
         val partidosLiga = db.partidoDao().getAllPartidos()
-        val partidosCopa = db.partidoCopaDao().getAllPartidosCopa()
+
+        val partidosCopa = db.partidoCopaDao().getAllPartidosCopas()
+
+        val partidosCopaDelRey = db.partidoCopaDao().getAllPartidosCopaDelRey()
+        val partidosSupercopa =  db.partidoCopaDao().getAllPartidosSupercopa()
 
         val jornadasUnicas = partidosLiga.map { it.jornada }.distinct().sorted()
-        val rondasUnicas = partidosCopa.map { it.ronda }.distinct()
+        val rondasUnicasCopa = partidosCopaDelRey.map { it.ronda }.distinct()
+        val rondasUnicasSupercopa = partidosSupercopa.map { it.ronda }.distinct()
 
         // Dropdown combinando jornadas y rondas
         val dropdownItems = mutableListOf<DropdownItem>()
-        val rondasIterator = rondasUnicas.iterator()
+        val rondasIteratorCopa = rondasUnicasCopa.iterator()
         for (jornada in jornadasUnicas) {
             dropdownItems.add(DropdownItem.Jornada(jornada))
-            if (rondasIterator.hasNext()) {
-                dropdownItems.add(DropdownItem.Ronda(rondasIterator.next()))
+            if (rondasIteratorCopa.hasNext()) {
+                dropdownItems.add(DropdownItem.Ronda(rondasIteratorCopa.next()))
             }
+        }
+
+        val rondasIteratorSupercopa = rondasUnicasSupercopa.iterator()
+
+        while (rondasIteratorSupercopa.hasNext()) {
+            dropdownItems.add(
+                DropdownItem.Ronda(rondasIteratorSupercopa.next())
+            )
         }
 
         itemsDropdown = dropdownItems
@@ -120,46 +132,6 @@ fun ThirdActivityContent(
 
     fun refreshPartidos(item: DropdownItem) {
         coroutineScope.launch(Dispatchers.IO) {
-
-            if (item is DropdownItem.Ronda && item.nombre == "Final Supercopa") {
-
-                val index = itemsDropdown.indexOf(item)
-                val elementoPrevio = itemsDropdown.getOrNull(index - 1)
-
-                if (elementoPrevio is DropdownItem.Jornada) {
-
-                    val clasificados = calcularEquiposOrdenados(
-                        db = db,
-                        jornadaLimite = elementoPrevio.numero
-                    )
-
-                    if (clasificados.isNotEmpty()) {
-
-                        val partidoCopaDao = db.partidoCopaDao()
-                        val supercopa = partidoCopaDao.getPartidoPorRonda("Final Supercopa")
-
-                        if (supercopa != null) {
-
-                            val campeonCopaId = supercopa.primerEquipoId
-
-                            // 🔍 Buscar el primer equipo de liga que NO sea el campeón de copa
-                            val rivalLiga = clasificados.firstOrNull {
-                                it.id != campeonCopaId
-                            }
-
-                            // 🔐 Asignar solo si es distinto y no estaba ya asignado
-                            if (
-                                rivalLiga != null &&
-                                supercopa.segundoEquipoId != rivalLiga.id
-                            ) {
-                                supercopa.segundoEquipoId = rivalLiga.id
-                                partidoCopaDao.updatePartido(supercopa)
-                            }
-                        }
-                    }
-                }
-            }
-
             // 🔹 Cargar partidos
             val partidos = when (item) {
                 is DropdownItem.Jornada ->
@@ -169,7 +141,7 @@ fun ThirdActivityContent(
 
                 is DropdownItem.Ronda ->
                     db.partidoCopaDao()
-                        .getAllPartidosCopa()
+                        .getAllPartidosCopas()
                         .filter { it.ronda == item.nombre }
             }
 
@@ -374,66 +346,12 @@ fun ThirdActivityContent(
         }
     }
 }
-suspend fun calcularEquiposOrdenados(
-    db: LigaDatabase,
-    jornadaLimite: Int
-): List<Equipo> {
 
-    val partidoDao = db.partidoDao()
-    val equipoDao = db.equipoDao()
-
-    // Si hay partidos sin jugar → no hacer nada
-    val pendientes = partidoDao.countPartidosNoJugadosHastaJornada(jornadaLimite)
-    if (pendientes > 0) return emptyList()
-
-    val partidos = partidoDao.getPartidosHastaJornada(jornadaLimite)
-    val equiposLiga = equipoDao.getAllEquipos().filter { it.esEquipoLiga }
-
-    data class Clasif(
-        var puntos: Int = 0,
-        var gf: Int = 0,
-        var gc: Int = 0
-    )
-
-    val tabla = mutableMapOf<Int, Clasif>()
-
-    fun eq(id: Int) = tabla.getOrPut(id) { Clasif() }
-
-    partidos.forEach { p ->
-        val local = eq(p.equipoLocalId)
-        val visitante = eq(p.equipoVisitanteId)
-
-        local.gf += p.golesLocal
-        local.gc += p.golesVisitante
-        visitante.gf += p.golesVisitante
-        visitante.gc += p.golesLocal
-
-        when {
-            p.golesLocal > p.golesVisitante -> local.puntos += 3
-            p.golesLocal < p.golesVisitante -> visitante.puntos += 3
-            else -> {
-                local.puntos += 1
-                visitante.puntos += 1
-            }
-        }
-    }
-
-    return equiposLiga
-        .mapNotNull { equipo ->
-            tabla[equipo.id]?.let { equipo to it }
-        }
-        .sortedWith(
-            compareByDescending<Pair<Equipo, Clasif>> { it.second.puntos }
-                .thenByDescending { it.second.gf - it.second.gc }
-                .thenByDescending { it.second.gf }
-        )
-        .map { it.first }
-}
 fun iconoDropdown(item: DropdownItem): Int {
     return when (item) {
         is DropdownItem.Jornada -> R.drawable.iconlaliga
         is DropdownItem.Ronda -> {
-            if (item.nombre == "Final Supercopa")
+            if (item.nombre == "Supercopa | Final" || item.nombre == "Supercopa | Semifinales")
                 R.drawable.iconsupercopa
             else
                 R.drawable.iconcopa

@@ -62,7 +62,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             equipos = db.equipoDao().getAllEquipos()
 
             // Partidos de Copa
-            val partidosCopa = db.partidoCopaDao().getAllPartidosCopa()
+            val partidosCopa = db.partidoCopaDao().getAllPartidosCopaDelRey()
             historialCopa = partidosCopa
             hayMasCompeticiones = partidosCopa.isNotEmpty()
 

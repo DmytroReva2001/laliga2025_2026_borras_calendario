@@ -431,6 +431,7 @@ private suspend fun generarCalendario(
     }
     partidoDao.insertPartidos(partidos + partidosVuelta)
 }
+
 private suspend fun generarCalendarioCopas(
     equipos: List<Equipo>,
     partidoCopaDao: PartidoCopaDao
@@ -440,11 +441,11 @@ private suspend fun generarCalendarioCopas(
     var idContador = 1
 
     val rondasNombres = mapOf(
-        32 to "Dieciseisavos",
-        16 to "Octavos",
-        8 to "Cuartos",
-        4 to "Semifinales",
-        2 to "Final"
+        32 to "Copa del Rey | Dieciseisavos",
+        16 to "Copa del Rey | Octavos",
+        8 to "Copa del Rey | Cuartos",
+        4 to "Copa del Rey | Semifinales",
+        2 to "Copa del Rey | Final"
     )
 
     val todosPartidos = mutableListOf<PartidoCopa>()
@@ -493,19 +494,57 @@ private suspend fun generarCalendarioCopas(
         partidosRondaActual = partidosSiguienteRonda
     }
 
-    // 🔹 3️⃣ Enlazar final de Copa con Supercopa (si está activa)
-        val finalCopa = todosPartidos.find { it.ronda == "Final" }
-        val partidoSupercopa = PartidoCopa(
-            id = idContador + 1,
-            primerEquipoId = finalCopa?.id ?: 0, // placeholder: ganador de Copa
-            segundoEquipoId = 0, // placeholder: equipo puntero Liga
-            ronda = "Final Supercopa"
-        )
-        todosPartidos.add(partidoSupercopa)
+        // 🔹 3️⃣ Crear Supercopa (2 semifinales + final)
+        val finalCopa = todosPartidos.find { it.ronda == "Copa del Rey | Final" }
 
-        // 🔹 Enlazar final de la Copa con la Supercopa
-        finalCopa?.siguientePartidoId = partidoSupercopa.id
-        finalCopa?.posicionEnSiguientePartido = 1
+        // 🔹 Semifinales Supercopa
+        val semifinalSupercopa1 = PartidoCopa(
+            id = idContador++,
+            primerEquipoId = 0, // Ganador/Finalista Copa
+            segundoEquipoId = 0, // Placeholder (ej: campeón liga o 3º)
+            ronda = "Supercopa | Semifinales"
+        )
+
+        val semifinalSupercopa2 = PartidoCopa(
+            id = idContador++,
+            primerEquipoId = 0, // Ganador/Finalista Copa
+            segundoEquipoId = 0, // Placeholder (ej: subcampeón liga)
+            ronda = "Supercopa | Semifinales"
+        )
+
+        // 🔹 Final Supercopa
+        val finalSupercopa = PartidoCopa(
+            id = idContador + 1,
+            primerEquipoId = 0, // Ganador semi 1
+            segundoEquipoId = 0, // Ganador semi 2
+            ronda = "Supercopa | Final"
+        )
+
+        // 🔹 Enlazar finalistas de Copa a semifinales DIFERENTES
+        finalCopa?.let {
+            // Finalista 1 → Semi 1
+            it.siguientePartidoId = semifinalSupercopa1.id
+            it.posicionEnSiguientePartido = 1
+
+            // Finalista 2 → Semi 2
+            it.siguientePartidoId = semifinalSupercopa2.id
+            it.posicionEnSiguientePartido = 1
+        }
+
+        // 🔹 Enlazar semifinales con la final
+        semifinalSupercopa1.siguientePartidoId = finalSupercopa.id
+        semifinalSupercopa1.posicionEnSiguientePartido = 1
+
+        semifinalSupercopa2.siguientePartidoId = finalSupercopa.id
+        semifinalSupercopa2.posicionEnSiguientePartido = 2
+
+        todosPartidos.addAll(
+            listOf(
+                semifinalSupercopa1,
+                semifinalSupercopa2,
+                finalSupercopa
+            )
+        )
 
     partidoCopaDao.insertPartidos(todosPartidos)
 }
