@@ -122,7 +122,6 @@ fun ThirdActivityContent(
         }
 
         itemsDropdown = dropdownItems
-        selectedItem = dropdownItems.firstOrNull() ?: DropdownItem.Jornada(1)
 
         // Cargar partidos iniciales
         partidosMostrados = when (val sel = selectedItem) {
