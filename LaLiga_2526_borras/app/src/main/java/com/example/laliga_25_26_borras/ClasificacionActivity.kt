@@ -43,7 +43,8 @@ class ClasificacionActivity : ComponentActivity() {
 fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
 
-    var equipos by remember { mutableStateOf<List<Equipo>>(emptyList()) }
+    var todosEquipos by remember { mutableStateOf<List<Equipo>>(emptyList()) }
+    var equiposLiga by remember { mutableStateOf<List<Equipo>>(emptyList()) }
     var clasificacion by remember { mutableStateOf<List<EquipoClasificacion>>(emptyList()) }
     var historialLiga by remember { mutableStateOf<List<Partido>>(emptyList()) }
     var historialCopaDelRey by remember { mutableStateOf<List<PartidoCopa>>(emptyList()) }
@@ -60,7 +61,8 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     LaunchedEffect(Unit) {
         coroutineScope.launch(Dispatchers.IO) {
             // Equipos
-            equipos = db.equipoDao().getAllEquipos()
+            todosEquipos = db.equipoDao().getAllEquipos()
+            equiposLiga = db.equipoDao().getEquiposLiga()
 
             // Partidos de Copa del Rey
             val partidosCopaDelRey = db.partidoCopaDao().getAllPartidosCopaDelRey()
@@ -73,8 +75,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             hayMasCompeticiones = partidosCopaDelRey.isNotEmpty()
 
             // Clasificación LaLiga
-            val tabla = equipos
-                .filter { it.esEquipoLiga } // solo equipos de liga
+            val tabla = equiposLiga
                 .map { EquipoClasificacion(it.id, it.nombre, it.logo) }
                 .associateBy { it.id }
                 .toMutableMap()
@@ -121,7 +122,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
             withContext(Dispatchers.Main) {
                 clasificacion = listaOrdenada
-                if (equipoSeleccionadoId == null) equipoSeleccionadoId = equipos.firstOrNull()?.id
+                if (equipoSeleccionadoId == null) equipoSeleccionadoId = todosEquipos.firstOrNull()?.id
                 actualizarHistorial(equipoSeleccionadoId, db, coroutineScope) { historialLiga = it }
             }
         }
@@ -194,7 +195,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             when (opcionSeleccionada) {
                 "LaLiga" -> ContenidoLaLiga(
                     clasificacion = clasificacion,
-                    equipos = equipos,
+                    equipos = equiposLiga,
                     equipoSeleccionadoId = equipoSeleccionadoId,
                     historial = historialLiga,
                     expandedEquipos = expandedEquipos,
@@ -205,11 +206,11 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                     onExpandedEquiposChange = { expandedEquipos = it }
                 )
                 "Copa del Rey" -> ContenidoCopaDelRey(
-                    equipos = equipos,
+                    equipos = todosEquipos,
                     historial = historialCopaDelRey
                 )
                 "Supercopa" -> ContenidoSupercopa(
-                    equipos = equipos,
+                    equipos = todosEquipos,
                     historial = historialSupercopa
                 )
             }
