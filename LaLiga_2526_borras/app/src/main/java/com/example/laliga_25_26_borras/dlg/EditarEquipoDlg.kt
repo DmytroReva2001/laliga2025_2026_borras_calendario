@@ -43,7 +43,7 @@ val equipoImages = listOf(
 )
 
 val equipoExtraImages = listOf(
-    R.drawable.granada, R.drawable.malaga, R.drawable.rcdeportivo, R.drawable.zaragoza
+    R.drawable.granada, R.drawable.malaga, R.drawable.rcdeportivo, R.drawable.zaragoza, R.drawable.valladolid
 )
 
 @Composable
