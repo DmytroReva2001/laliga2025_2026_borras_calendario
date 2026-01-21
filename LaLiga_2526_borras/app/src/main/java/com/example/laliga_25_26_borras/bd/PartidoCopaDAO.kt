@@ -46,7 +46,7 @@ interface PartidoCopaDao {
     suspend fun getPartidoById(partidoId: Int): PartidoCopa?
 
     @Query("SELECT * FROM partidos_copa WHERE ronda = :ronda")
-    suspend fun getPartidoPorRonda(ronda: String): List<PartidoCopa>
+    fun getPartidosPorRonda(ronda: String): List<PartidoCopa>
     @Update
     suspend fun updatePartido(partido: PartidoCopa)
 }

@@ -298,46 +298,32 @@ fun ThirdActivityContent(
                                             // Equipos del partido actual
                                             val equipos = listOf(partido.primerEquipoId, partido.segundoEquipoId)
 
-                                            // Para cada equipo, seguimos su camino hacia adelante
-                                            equipos.forEach { equipoId -> var siguienteId = partido.siguientePartidoId
+                                            equipos.forEach { equipoId ->
+                                                var siguienteId = partido.siguientePartidoId
+
+                                                // Si es final de Copa, adjudicar id de semifinal correspondiete de Supercopa
+                                                siguienteId = extraerIdPartidoSupercopa(partido, db, equipoId, siguienteId)
+
                                                 while (siguienteId != null) {
-                                                    val siguientePartido = db.partidoCopaDao().getPartidoById(siguienteId) ?: break
+                                                    val siguientePartido = db.partidoCopaDao().getPartidoById(siguienteId)
 
-                                                    // Si el equipo no está en el siguiente partido, paramos
-                                                    if (siguientePartido.primerEquipoId != equipoId &&
-                                                        siguientePartido.segundoEquipoId != equipoId) {
-                                                        break
-                                                    }
+                                                    if (siguientePartido != null) {
+                                                        // Modificar
+                                                        if (siguientePartido.primerEquipoId == equipoId)
+                                                            siguientePartido.primerEquipoId = 0
 
-                                                    // Reseteamos el partido
-                                                    if (siguientePartido.primerEquipoId == partido.primerEquipoId)
-                                                        siguientePartido.primerEquipoId = 0
+                                                        if (siguientePartido.segundoEquipoId == equipoId)
+                                                            siguientePartido.segundoEquipoId = 0
 
-                                                    if (siguientePartido.primerEquipoId == partido.segundoEquipoId)
-                                                        siguientePartido.primerEquipoId = 0
+                                                        // Actualzar datos
+                                                        db.partidoCopaDao().insertPartidoCopa(siguientePartido) // RESET
+                                                        db.partidoCopaDao().updateJugado(siguientePartido.id,false)
 
-                                                    if (siguientePartido.segundoEquipoId == partido.primerEquipoId)
-                                                        siguientePartido.segundoEquipoId = 0
 
-                                                    if (siguientePartido.segundoEquipoId == partido.segundoEquipoId)
-                                                        siguientePartido.segundoEquipoId = 0
+                                                        // Establecer siguiente partido
+                                                        siguienteId = siguientePartido.siguientePartidoId
 
-                                                    db.partidoCopaDao().insertPartidoCopa(siguientePartido)
-                                                    db.partidoCopaDao().updateJugado(siguientePartido.id, false)
-
-                                                    // Continuamos con el siguiente de la cadena
-                                                    siguienteId = siguientePartido.siguientePartidoId
-
-                                                    // Si es Final de Copa, ya se sabe que hay que hacer comprobació
-                                                    if (partido.ronda == "Copa del Rey | Final") {
-                                                        val semifinalesSupercopa = db.partidoCopaDao().getPartidoPorRonda("Supercopa | Semifinales")
-
-                                                        for (semifinal in semifinalesSupercopa) {
-                                                            if (siguientePartido.primerEquipoId != equipoId &&
-                                                                siguientePartido.segundoEquipoId != equipoId) {
-                                                                siguienteId = semifinal.id
-                                                            }
-                                                        }
+                                                        siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
                                                     }
                                                 }
                                             }
@@ -347,11 +333,13 @@ fun ThirdActivityContent(
                                             db.partidoCopaDao().updateJugado(partido.id, true)
                                         }
 
+                                        val partidoModificado = db.partidoCopaDao().getPartidoById(partido.id)
+
                                         // Actualizar siguiente partido si hay ganador
-                                        if (!modificar && ganadorId != null && partido.siguientePartidoId != null) {
-                                            val siguientePartido = db.partidoCopaDao().getPartidoById(partido.siguientePartidoId!!)
+                                        if (!modificar && ganadorId != null && partidoModificado?.siguientePartidoId != null && partidoModificado.jugado) {
+                                            val siguientePartido = db.partidoCopaDao().getPartidoById(partidoModificado.siguientePartidoId!!)
                                             if (siguientePartido != null) {
-                                                if (partido.posicionEnSiguientePartido == 1) {
+                                                if (partidoModificado.posicionEnSiguientePartido == 1) {
                                                     siguientePartido.primerEquipoId = ganadorId
                                                 } else {
                                                     siguientePartido.segundoEquipoId = ganadorId
@@ -361,12 +349,12 @@ fun ThirdActivityContent(
                                         }
 
                                         // Modificar Semis de Supercopa con finalistas de Copa del Rey
-                                        if (partido.ronda == "Copa del Rey | Final") {
+                                        if (partidoModificado?.ronda == "Copa del Rey | Final" &&  partidoModificado.jugado) {
 
                                             val semifinalesSupercopa = db.partidoCopaDao().getSemifinalesSupercopa()
 
                                             // Guardamos los equipos finalistas en una lista
-                                            val equiposFinal = listOf(partido.primerEquipoId, partido.segundoEquipoId)
+                                            val equiposFinal = listOf(partidoModificado.primerEquipoId, partidoModificado.segundoEquipoId)
 
                                             // Asignamos cada finalista a una semifinal
                                             for ((index, semifinal) in semifinalesSupercopa.withIndex()) {
@@ -414,6 +402,24 @@ fun ThirdActivityContent(
             }
         }
     }
+}
+
+private fun extraerIdPartidoSupercopa(
+    partido: PartidoCopa,
+    db: LigaDatabase,
+    equipoId: Int,
+    paramId: Int?
+): Int? {
+    var siguienteId = paramId
+    if (partido.ronda == "Copa del Rey | Final") {
+        val semifinalesSupercopa = db.partidoCopaDao().getPartidosPorRonda("Supercopa | Semifinales")
+        semifinalesSupercopa.forEach { semi ->
+            if (semi.primerEquipoId == equipoId || semi.segundoEquipoId == equipoId) {
+                siguienteId = semi.id
+            }
+        }
+    }
+    return siguienteId
 }
 
 fun iconoDropdown(item: DropdownItem): Int {
