@@ -46,7 +46,8 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     var equipos by remember { mutableStateOf<List<Equipo>>(emptyList()) }
     var clasificacion by remember { mutableStateOf<List<EquipoClasificacion>>(emptyList()) }
     var historialLiga by remember { mutableStateOf<List<Partido>>(emptyList()) }
-    var historialCopa by remember { mutableStateOf<List<PartidoCopa>>(emptyList()) }
+    var historialCopaDelRey by remember { mutableStateOf<List<PartidoCopa>>(emptyList()) }
+    var historialSupercopa by remember { mutableStateOf<List<PartidoCopa>>(emptyList()) }
 
     var equipoSeleccionadoId by rememberSaveable { mutableStateOf<Int?>(null) }
     var expandedEquipos by remember { mutableStateOf(false) }
@@ -61,10 +62,15 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
             // Equipos
             equipos = db.equipoDao().getAllEquipos()
 
-            // Partidos de Copa
-            val partidosCopa = db.partidoCopaDao().getAllPartidosCopaDelRey()
-            historialCopa = partidosCopa
-            hayMasCompeticiones = partidosCopa.isNotEmpty()
+            // Partidos de Copa del Rey
+            val partidosCopaDelRey = db.partidoCopaDao().getAllPartidosCopaDelRey()
+            historialCopaDelRey = partidosCopaDelRey
+
+            // Partidos de Supercopa
+            val partidosSupercopa = db.partidoCopaDao().getAllPartidosSupercopa()
+            historialSupercopa = partidosSupercopa
+
+            hayMasCompeticiones = partidosCopaDelRey.isNotEmpty()
 
             // Clasificación LaLiga
             val tabla = equipos
@@ -200,11 +206,11 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                 )
                 "Copa del Rey" -> ContenidoCopaDelRey(
                     equipos = equipos,
-                    historial = historialCopa
+                    historial = historialCopaDelRey
                 )
                 "Supercopa" -> ContenidoSupercopa(
                     equipos = equipos,
-                    historial = historialCopa
+                    historial = historialSupercopa
                 )
             }
 
@@ -226,7 +232,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
 @Composable
 fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
-    val finalSupercopa = historial.find { it.ronda.equals("Final Supercopa", ignoreCase = true) && it.jugado }
+    val finalSupercopa = historial.find { it.ronda.equals("Supercopa | Final", ignoreCase = true) && it.jugado }
     val equipoGanador = when {
         finalSupercopa == null -> null
         finalSupercopa.golesPrimerEquipo > finalSupercopa.golesSegundoEquipo -> equipos.find { it.id == finalSupercopa.primerEquipoId }
@@ -436,11 +442,8 @@ fun ContenidoLaLiga(
 
 @Composable
 fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
-    // Filtrar solo partidos de Copa del Rey (excluir Supercopa)
-    val partidosCopaFiltrados = historial.filter { !it.ronda.equals("Final Supercopa", ignoreCase = true) }
-
     // Buscar campeón de Copa del Rey
-    val partidoFinal = partidosCopaFiltrados.find { it.ronda.equals("Final", ignoreCase = true) && it.jugado }
+    val partidoFinal = historial.find { it.ronda.equals("Copa del Rey | Final", ignoreCase = true) && it.jugado }
     val equipoGanador = when {
         partidoFinal == null -> null
         partidoFinal.golesPrimerEquipo > partidoFinal.golesSegundoEquipo -> equipos.find { it.id == partidoFinal.primerEquipoId }
@@ -483,7 +486,7 @@ fun ContenidoCopaDelRey(equipos: List<Equipo>, historial: List<PartidoCopa>) {
         // Historial de partidos por ronda
         Text("Historial de partidos", fontSize = 28.sp, color = Color.Black, modifier = Modifier.padding(vertical = 12.dp))
 
-        val partidosPorRonda = partidosCopaFiltrados.groupBy { it.ronda }
+        val partidosPorRonda = historial.groupBy { it.ronda }
 
         Column(modifier = Modifier.fillMaxWidth()) {
             partidosPorRonda.forEach { (ronda, partidos) ->
