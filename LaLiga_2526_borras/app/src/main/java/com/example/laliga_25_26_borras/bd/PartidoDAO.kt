@@ -37,4 +37,7 @@ interface PartidoDao {
 
     @Query("SELECT COUNT(*) FROM partidos WHERE jornada <= :jornadaLimite AND jugado = 0")
     suspend fun countPartidosNoJugadosHastaJornada(jornadaLimite: Int): Int
+
+    @Query("SELECT COUNT(*) = 0 FROM partidos WHERE jugado = 0")
+    suspend fun esLigaFinalizada(): Boolean
 }
