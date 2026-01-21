@@ -495,8 +495,6 @@ private suspend fun generarCalendarioCopas(
     }
 
         // 🔹 3️⃣ Crear Supercopa (2 semifinales + final)
-        val finalCopa = todosPartidos.find { it.ronda == "Copa del Rey | Final" }
-
         // 🔹 Semifinales Supercopa
         val semifinalSupercopa1 = PartidoCopa(
             id = idContador++,
