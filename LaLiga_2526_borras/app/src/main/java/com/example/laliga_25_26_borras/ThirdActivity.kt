@@ -134,8 +134,11 @@ fun ThirdActivityContent(
     fun refreshPartidos(item: DropdownItem) {
         coroutineScope.launch(Dispatchers.IO) {
 
-            if (item is DropdownItem.Ronda && item.nombre == "Supercopa | Semifinales") {
-                revisarPartidosSupercopa(db, item)
+            if (item is DropdownItem.Ronda &&
+                item.nombre.startsWith("Supercopa") &&
+                (item.nombre.contains("Semifinales") || item.nombre.contains("Final"))
+            ) {
+                revisarPartidosSupercopa(db)
             }
 
             // 🔹 Cargar partidos
@@ -423,35 +426,43 @@ private fun extraerIdPartidoSupercopa(
     return siguienteId
 }
 private suspend fun revisarPartidosSupercopa(
-    db: LigaDatabase,
-    item: DropdownItem
+    db: LigaDatabase
 ) {
     val semifinalesSupercopa = db.partidoCopaDao().getSemifinalesSupercopa()
 
-    // 1️⃣ Comprobar que la liga ha terminado
+    // 1️⃣ Si la liga NO está finalizada, resetear semis y final
     if (!db.partidoDao().esLigaFinalizada()) {
 
-        // Si la liga NO está finalizada, pero ya hay equipos asignados a las semis
-        // y además están marcados como jugados, resetearlos.
+        var seReseteoSemis = false
+
         semifinalesSupercopa.forEach { semi ->
-            if (semi.segundoEquipoId != 0 || semi.jugado) {
+            if (semi.segundoEquipoId != 0) {
                 semi.segundoEquipoId = 0
                 semi.jugado = false
                 db.partidoCopaDao().insertPartidoCopa(semi)
+                seReseteoSemis = true
             }
         }
+
+        if (seReseteoSemis) {
+            val finalSupercopa = db.partidoCopaDao()
+                .getPartidosPorRonda("Supercopa | Final")
+                .firstOrNull()
+
+            finalSupercopa?.let { final ->
+                final.primerEquipoId = 0
+                final.segundoEquipoId = 0
+                final.golesPrimerEquipo = 0
+                final.golesSegundoEquipo = 0
+                final.jugado = false
+                db.partidoCopaDao().insertPartidoCopa(final)
+            }
+        }
+
         return
     }
 
-    // 2️⃣ Obtener IDs ya usados en semifinales
-    val idsYaEnSemis = semifinalesSupercopa
-        .flatMap { semi ->
-            listOf(semi.primerEquipoId, semi.segundoEquipoId)
-        }
-        .filter { it != 0 }
-        .toSet()
-
-    // 3️⃣ Obtener clasificación desde BD
+    // 2️⃣ Calcular clasificación real
     val equipos = db.equipoDao().getEquiposLiga()
 
     val tabla = equipos
@@ -473,7 +484,7 @@ private suspend fun revisarPartidosSupercopa(
         visitante.GC += p.golesLocal
 
         local.DG = local.GF - local.GC
-        visitante.DG = visitante.GC - visitante.GF
+        visitante.DG = visitante.GF - visitante.GC
 
         when {
             p.golesLocal > p.golesVisitante -> {
@@ -491,29 +502,57 @@ private suspend fun revisarPartidosSupercopa(
         }
     }
 
-    // 4️⃣ Ordenar clasificación
     val clasificacionOrdenada = tabla.values.sortedWith(
         compareByDescending<EquipoClasificacion> { it.PTS }
             .thenByDescending { it.DG }
             .thenByDescending { it.GF }
     )
 
-    // 5️⃣ Seleccionar SOLO los 2 líderes que NO estén ya en semifinales
-    val equiposLideresParaSemis = clasificacionOrdenada
-        .filter { it.id !in idsYaEnSemis }
-        .distinctBy { it.id }
-        .take(2)
+    // 3️⃣ Elegir líderes evitando duplicados en semis
+    fun elegirLiderDisponible(
+        excluidos: Set<Int>
+    ): Int {
+        return clasificacionOrdenada.first { it.id !in excluidos }.id
+    }
 
-    // 6️⃣ Asignar líderes a las semifinales
-    if (equiposLideresParaSemis.size == 2 && semifinalesSupercopa.size >= 2) {
+    val semi1 = semifinalesSupercopa.getOrNull(0)
+    val semi2 = semifinalesSupercopa.getOrNull(1)
 
-        // Primer partido → primer líder
-        semifinalesSupercopa[0].segundoEquipoId = equiposLideresParaSemis[0].id
-        db.partidoCopaDao().insertPartidoCopa(semifinalesSupercopa[0]) // RESET
+    if (semi1 != null && semi2 != null) {
 
-        // Segundo partido → segundo líder
-        semifinalesSupercopa[1].segundoEquipoId = equiposLideresParaSemis[1].id
-        db.partidoCopaDao().insertPartidoCopa(semifinalesSupercopa[1]) // RESET
+        // Equipos ya fijos por Copa
+        val copaEquipos = setOf(semi1.primerEquipoId, semi2.primerEquipoId)
+
+        // 1️⃣ Asignar semi1
+        if (!semi1.jugado) {
+            val excluidos = copaEquipos + setOf(semi2.segundoEquipoId)
+            var candidato = elegirLiderDisponible(excluidos)
+
+            // Si el candidato coincide con el equipo de Copa de la misma semi, buscar sustituto
+            if (candidato == semi1.primerEquipoId) {
+                candidato = elegirLiderDisponible(excluidos + setOf(candidato))
+            }
+
+            if (semi1.segundoEquipoId != candidato) {
+                semi1.segundoEquipoId = candidato
+                db.partidoCopaDao().insertPartidoCopa(semi1)
+            }
+        }
+
+        // 2️⃣ Asignar semi2
+        if (!semi2.jugado) {
+            val excluidos = copaEquipos + setOf(semi1.segundoEquipoId)
+            var candidato = elegirLiderDisponible(excluidos)
+
+            if (candidato == semi2.primerEquipoId) {
+                candidato = elegirLiderDisponible(excluidos + setOf(candidato))
+            }
+
+            if (semi2.segundoEquipoId != candidato) {
+                semi2.segundoEquipoId = candidato
+                db.partidoCopaDao().insertPartidoCopa(semi2)
+            }
+        }
     }
 }
 
