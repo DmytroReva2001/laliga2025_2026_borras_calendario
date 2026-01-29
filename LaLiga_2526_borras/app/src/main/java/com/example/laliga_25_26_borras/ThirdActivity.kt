@@ -29,6 +29,7 @@ import com.example.laliga_25_26_borras.elements.PartidoLigaCardResponsive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.text.get
 
 // 🔹 Modelo tipado para dropdown
 sealed class DropdownItem {
@@ -159,6 +160,19 @@ fun ThirdActivityContent(
         }
     }
 
+    fun moverSeleccion(direccion: Int) {
+        val indiceActual = itemsDropdown.indexOf(selectedItem)
+        if (indiceActual == -1) return
+
+        val nuevoIndice = indiceActual + direccion
+
+        if (nuevoIndice in itemsDropdown.indices) {
+            val nuevoItem = itemsDropdown[nuevoIndice]
+            selectedItem = nuevoItem
+            refreshPartidos(nuevoItem)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.laliga),
@@ -200,56 +214,94 @@ fun ThirdActivityContent(
                             contentColor = Color.Black
                         )
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+
+                        // ⬅️ Flecha izquierda
+                        IconButton(
+                            onClick = { moverSeleccion(-1) },
+                            enabled = itemsDropdown.indexOf(selectedItem) > 0
+                        ) {
                             Image(
-                                painter = painterResource(
-                                    id = iconoDropdown(selectedItem)
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .padding(end = 8.dp)
-                            )
-                            Text(
-                                text = when (selectedItem) {
-                                    is DropdownItem.Jornada -> "Jornada ${(selectedItem as DropdownItem.Jornada).numero}"
-                                    is DropdownItem.Ronda -> (selectedItem as DropdownItem.Ronda).nombre
-                                }
+                                painter = painterResource(id = R.drawable.flechaizq),
+                                contentDescription = "Anterior",
+                                modifier = Modifier.size(32.dp)
                             )
                         }
-                    }
 
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 700.dp)
-                    ) {
-                        itemsDropdown.forEach { item ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(
-                                            painter = painterResource(
-                                                id = iconoDropdown(item)
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .size(24.dp)
-                                                .padding(end = 8.dp)
-                                        )
-                                        Text(
-                                            text = when (item) {
-                                                is DropdownItem.Jornada -> "Jornada ${item.numero}"
-                                                is DropdownItem.Ronda -> item.nombre
-                                            }
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    selectedItem = item
-                                    expanded = false
-                                    refreshPartidos(item)
+                        // 🔽 Botón dropdown central
+                        Box(modifier = Modifier.weight(1f)) {
+
+                            Button(
+                                onClick = { expanded = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.LightGray,
+                                    contentColor = Color.Black
+                                )
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(id = iconoDropdown(selectedItem)),
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .padding(end = 8.dp)
+                                    )
+                                    Text(
+                                        text = when (selectedItem) {
+                                            is DropdownItem.Jornada ->
+                                                "Jornada ${(selectedItem as DropdownItem.Jornada).numero}"
+                                            is DropdownItem.Ronda ->
+                                                (selectedItem as DropdownItem.Ronda).nombre
+                                        }
+                                    )
                                 }
+                            }
+
+                            DropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 700.dp)
+                            ) {
+                                itemsDropdown.forEach { item ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Image(
+                                                    painter = painterResource(id = iconoDropdown(item)),
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .padding(end = 8.dp)
+                                                )
+                                                Text(
+                                                    text = when (item) {
+                                                        is DropdownItem.Jornada -> "Jornada ${item.numero}"
+                                                        is DropdownItem.Ronda -> item.nombre
+                                                    }
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            selectedItem = item
+                                            expanded = false
+                                            refreshPartidos(item)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        // ➡️ Flecha derecha
+                        IconButton(
+                            onClick = { moverSeleccion(1) },
+                            enabled = itemsDropdown.indexOf(selectedItem) < itemsDropdown.lastIndex
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.flechader),
+                                contentDescription = "Siguiente",
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                     }
