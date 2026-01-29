@@ -206,13 +206,11 @@ fun ThirdActivityContent(
             ) {
                 // Dropdown de jornadas y rondas
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Button(
-                        onClick = { expanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.LightGray,
-                            contentColor = Color.Black
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
 
                         // ⬅️ Flecha izquierda
