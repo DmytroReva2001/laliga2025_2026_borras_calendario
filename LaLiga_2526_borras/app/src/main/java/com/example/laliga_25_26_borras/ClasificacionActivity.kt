@@ -233,11 +233,18 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
 
 @Composable
 fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
-    val finalSupercopa = historial.find { it.ronda.equals("Supercopa | Final", ignoreCase = true) && it.jugado }
+
+    // Buscar final de la Supercopa y campeón
+    val partidoFinal = historial.find {
+        it.ronda.equals("Supercopa | Final", ignoreCase = true) && it.jugado
+    }
+
     val equipoGanador = when {
-        finalSupercopa == null -> null
-        finalSupercopa.golesPrimerEquipo > finalSupercopa.golesSegundoEquipo -> equipos.find { it.id == finalSupercopa.primerEquipoId }
-        finalSupercopa.golesPrimerEquipo < finalSupercopa.golesSegundoEquipo -> equipos.find { it.id == finalSupercopa.segundoEquipoId }
+        partidoFinal == null -> null
+        partidoFinal.golesPrimerEquipo > partidoFinal.golesSegundoEquipo ->
+            equipos.find { it.id == partidoFinal.primerEquipoId }
+        partidoFinal.golesPrimerEquipo < partidoFinal.golesSegundoEquipo ->
+            equipos.find { it.id == partidoFinal.segundoEquipoId }
         else -> null
     }
 
@@ -247,9 +254,12 @@ fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
             .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
+        // Título
         Text("Supercopa", fontSize = 28.sp, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Imagen de la Supercopa
         Image(
             painter = painterResource(id = R.drawable.supercopaimg),
             contentDescription = "Supercopa",
@@ -257,11 +267,17 @@ fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Campeón
         val logoSize = 120.dp
         val fondoSize = 160.dp
         Box(modifier = Modifier.size(fondoSize), contentAlignment = Alignment.Center) {
-            Image(painter = painterResource(id = R.drawable.medalla), contentDescription = null, modifier = Modifier.size(fondoSize))
-            Image(painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
+            Image(
+                painter = painterResource(id = R.drawable.medalla),
+                contentDescription = null,
+                modifier = Modifier.size(fondoSize)
+            )
+            Image(
+                painter = painterResource(id = equipoGanador?.logo ?: R.drawable.undefinedteam),
                 contentDescription = equipoGanador?.nombre ?: "Equipo campeón",
                 modifier = Modifier.size(logoSize)
             )
@@ -269,42 +285,102 @@ fun ContenidoSupercopa(equipos: List<Equipo>, historial: List<PartidoCopa>) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        finalSupercopa?.let { partido ->
-            val equipo1 = equipos.find { it.id == partido.primerEquipoId }
-            val equipo2 = equipos.find { it.id == partido.segundoEquipoId }
+        // Historial
+        Text(
+            "Historial de partidos",
+            fontSize = 28.sp,
+            color = Color.Black,
+            modifier = Modifier.padding(vertical = 12.dp)
+        )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFFEFEFEF))
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
+        val partidosPorRonda = historial.groupBy { it.ronda }
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            partidosPorRonda.forEach { (ronda, partidos) ->
+
+                Text(
+                    ronda,
+                    fontSize = 18.sp,
+                    color = Color.DarkGray,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                        Image(painter = painterResource(id = equipo1?.logo ?: R.drawable.undefinedteam),
-                            contentDescription = equipo1?.nombre, modifier = Modifier.size(20.dp))
-                        Text(equipo1?.nombre ?: "", fontSize = 10.sp, textAlign = TextAlign.Center)
+                        .fillMaxWidth()
+                        .background(Color(0xFFDADADA))
+                        .padding(vertical = 4.dp),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                partidos.forEach { partido ->
+                    val equipo1 = equipos.find { it.id == partido.primerEquipoId }
+                    val equipo2 = equipos.find { it.id == partido.segundoEquipoId }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFEFEFEF))
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = equipo1?.logo ?: R.drawable.undefinedteam),
+                                    contentDescription = equipo1?.nombre,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    equipo1?.nombre ?: "",
+                                    fontSize = 10.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier.width(40.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "${partido.golesPrimerEquipo}:${partido.golesSegundoEquipo}",
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = equipo2?.logo ?: R.drawable.undefinedteam),
+                                    contentDescription = equipo2?.nombre,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    equipo2?.nombre ?: "",
+                                    fontSize = 10.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
 
-                    Box(modifier = Modifier.width(40.dp), contentAlignment = Alignment.Center) {
-                        Text("${partido.golesPrimerEquipo}:${partido.golesSegundoEquipo}", fontSize = 12.sp, textAlign = TextAlign.Center)
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                        Image(painter = painterResource(id = equipo2?.logo ?: R.drawable.undefinedteam),
-                            contentDescription = equipo2?.nombre, modifier = Modifier.size(20.dp))
-                        Text(equipo2?.nombre ?: "", fontSize = 10.sp, textAlign = TextAlign.Center)
-                    }
+                    HorizontalDivider(color = Color.Gray, thickness = 1.dp)
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
-        } ?: Text("Final de la Supercopa aún no jugada", fontSize = 14.sp, color = Color.Gray)
+        }
     }
 }
 
