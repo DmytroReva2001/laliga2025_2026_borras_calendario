@@ -439,6 +439,7 @@ private suspend fun generarCalendarioCopas(
     require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
     var idContador = 1
+    var numRonda = 1
 
     val rondasNombres = mapOf(
         32 to "Copa del Rey | Dieciseisavos",
@@ -453,17 +454,51 @@ private suspend fun generarCalendarioCopas(
     // 🔹 1️⃣ Primera ronda
     var partidosRondaActual = mutableListOf<PartidoCopa>()
     val equiposBarajados = equipos.shuffled()
+
+    val nombreRonda = rondasNombres[equipos.size] ?: "Ronda $numRonda"
+
+    val esIdaVuelta = rondasNombres.containsKey(equipos.size)
+
     for (i in equiposBarajados.indices step 2) {
-        partidosRondaActual.add(
-            PartidoCopa(
-                id = idContador++,
-                primerEquipoId = equiposBarajados[i].id,
-                segundoEquipoId = equiposBarajados[i + 1].id,
-                ronda = rondasNombres[equipos.size] ?: "Ronda Inicial"
+
+        val equipo1 = equiposBarajados[i]
+        val equipo2 = equiposBarajados[i + 1]
+
+        if (esIdaVuelta) {
+
+            // Ida
+            partidosRondaActual.add(
+                PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = equipo1.id,
+                    segundoEquipoId = equipo2.id,
+                    ronda = "$nombreRonda | Ida"
+                )
             )
-        )
+
+            // Vuelta
+            partidosRondaActual.add(
+                PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = equipo2.id,
+                    segundoEquipoId = equipo1.id,
+                    ronda = "$nombreRonda | Vuelta"
+                )
+            )
+
+        } else {
+            partidosRondaActual.add(
+                PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = equipo1.id,
+                    segundoEquipoId = equipo2.id,
+                    ronda = nombreRonda
+                )
+            )
+
+            numRonda++
+        }
     }
-    todosPartidos.addAll(partidosRondaActual)
 
     // 🔹 2️⃣ Generar rondas hasta la final de la Copa
     while (partidosRondaActual.size > 1) {
