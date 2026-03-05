@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,7 +46,14 @@ val equipoImages = listOf(
 )
 
 val equipoExtraImages = listOf(
-    R.drawable.granada, R.drawable.malaga, R.drawable.rcdeportivo, R.drawable.zaragoza, R.drawable.valladolid
+    R.drawable.granada, R.drawable.malaga, R.drawable.rcdeportivo, R.drawable.zaragoza,
+    R.drawable.valladolid, R.drawable.laspalmas, R.drawable.recreativodehuelva,
+    R.drawable.cordoba, R.drawable.cadiz, R.drawable.racing
+)
+
+val equipoExtraBonusImages = listOf(
+    R.drawable.boca, R.drawable.river, R.drawable.corinthians,
+    R.drawable.santos, R.drawable.tartessos, R.drawable.valdesleal
 )
 
 @Composable
@@ -62,13 +72,20 @@ fun EditarEquipoDlg(
         mutableIntStateOf(equipo?.logo ?: R.drawable.defaultteam)
     }
 
+    val scrollState = rememberScrollState()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(if (equipo == null) "Crear Equipo" else "Editar Equipo")
         },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 600.dp)
+                    .verticalScroll(scrollState)
+            ) {
 
                 // Imagen seleccionada
                 Image(
@@ -82,7 +99,7 @@ fun EditarEquipoDlg(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Nombre del equipo
+                // Nombre
                 TextField(
                     value = nombre.value,
                     onValueChange = { nombre.value = it },
@@ -90,20 +107,21 @@ fun EditarEquipoDlg(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // BLOQUE 1: Equipos principales
+                // =========================
+                // BLOQUE 1
+                // =========================
                 Text(
                     text = "Equipos Principales",
-                    color = Color(0xFF003054),
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    color = Color(0xFF003054)
                 )
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp),
+                        .height(220.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -128,19 +146,21 @@ fun EditarEquipoDlg(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // BLOQUE 2: Equipos extra con estrella
+                // =========================
+                // BLOQUE 2
+                // =========================
                 Text(
                     text = "⭐ Equipos Extra",
-                    color = Color(0xFF003054),
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    color = Color(0xFF003054)
                 )
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
                     modifier = Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .height(220.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -164,6 +184,47 @@ fun EditarEquipoDlg(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // =========================
+                // BLOQUE 3
+                // =========================
+                Text(
+                    text = "🏆 Equipos Bonus",
+                    color = Color(0xFF003054)
+                )
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(equipoExtraBonusImages) { drawable ->
+                        Image(
+                            painter = painterResource(id = drawable),
+                            contentDescription = "Logo Bonus",
+                            modifier = Modifier
+                                .aspectRatio(1f)
+                                .border(
+                                    2.dp,
+                                    if (drawable == imagenSeleccionada.intValue)
+                                        Color.Blue
+                                    else
+                                        Color.Transparent
+                                )
+                                .clickable {
+                                    imagenSeleccionada.intValue = drawable
+                                },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
         },
         confirmButton = {
