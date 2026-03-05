@@ -137,9 +137,6 @@ fun PartidoCopaCardResponsive(
                             !equipoLocal.estaDefinido() || !equipoVisitante.estaDefinido() -> {
                                 Toast.makeText(context, "No es posible finalizar partido sin equipos definidos", Toast.LENGTH_SHORT).show()
                             }
-                            golesLocalUI == golesVisitanteUI -> {
-                                Toast.makeText(context, "No se admiten empates en eliminatorias", Toast.LENGTH_SHORT).show()
-                            }
                             else -> {
                                 onFinalizar(golesLocalUI, golesVisitanteUI, false)
                                 editEnabled = false
