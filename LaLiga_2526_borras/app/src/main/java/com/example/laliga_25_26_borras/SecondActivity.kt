@@ -499,32 +499,57 @@ private suspend fun generarCalendarioCopas(
             numRonda++
         }
     }
-    // Añadir partidos de ronda inicial
+
     todosPartidos.addAll(partidosRondaActual)
 
     // 🔹 2️⃣ Generar rondas hasta la final de la Copa
-    while (partidosRondaActual.size > 1) {
+    while (partidosRondaActual.size/2 > 1) {
         val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
-        val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size] ?: "Ronda Siguiente"
+        val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size/2] ?: "Ronda Siguiente"
 
         var i = 0
-        while (i + 1 < partidosRondaActual.size) {
-            val siguientePartido = PartidoCopa(
-                id = idContador++,
-                primerEquipoId = 0, // placeholder
-                segundoEquipoId = 0, // placeholder
-                ronda = nombreSiguienteRonda
-            )
-            partidosSiguienteRonda.add(siguientePartido)
+        while (i + 1 < partidosRondaActual.size/2) {
+            if (nombreSiguienteRonda.contains("Final"))
+            {
+                val final = PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = 0, // placeholder
+                    segundoEquipoId = 0, // placeholder
+                    ronda = nombreSiguienteRonda
+                )
 
-            // 🔹 Enlazar partidos actuales con el siguiente partido
-            partidosRondaActual[i].siguientePartidoId = siguientePartido.id
-            partidosRondaActual[i].posicionEnSiguientePartido = 1
+                partidosSiguienteRonda.add(final)
 
-            partidosRondaActual[i + 1].siguientePartidoId = siguientePartido.id
-            partidosRondaActual[i + 1].posicionEnSiguientePartido = 2
+                i += 2
+            }
+            else
+            {
+                val siguientePartidoIda = PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = 0, // placeholder
+                    segundoEquipoId = 0, // placeholder
+                    ronda = "$nombreSiguienteRonda | Ida"
+                )
 
-            i += 2
+                val siguientePartidoVuelta = PartidoCopa(
+                    id = idContador++,
+                    primerEquipoId = 0, // placeholder
+                    segundoEquipoId = 0, // placeholder
+                    ronda = "$nombreSiguienteRonda | Vuelta"
+                )
+
+                partidosSiguienteRonda.add(siguientePartidoIda)
+                partidosSiguienteRonda.add(siguientePartidoVuelta)
+
+                // 🔹 Enlazar partidos actuales con el siguiente partido
+                partidosRondaActual[i].siguientePartidoId = siguientePartidoIda.id
+                partidosRondaActual[i].posicionEnSiguientePartido = 1
+
+                partidosRondaActual[i + 1].siguientePartidoId = siguientePartidoIda.id
+                partidosRondaActual[i + 1].posicionEnSiguientePartido = 2
+
+                i += 2
+            }
         }
 
         todosPartidos.addAll(partidosSiguienteRonda)
