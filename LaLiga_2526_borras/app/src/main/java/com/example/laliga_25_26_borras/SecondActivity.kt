@@ -499,6 +499,8 @@ private suspend fun generarCalendarioCopas(
             numRonda++
         }
     }
+    // Añadir partidos de ronda inicial
+    todosPartidos.addAll(partidosRondaActual)
 
     // 🔹 2️⃣ Generar rondas hasta la final de la Copa
     while (partidosRondaActual.size > 1) {
