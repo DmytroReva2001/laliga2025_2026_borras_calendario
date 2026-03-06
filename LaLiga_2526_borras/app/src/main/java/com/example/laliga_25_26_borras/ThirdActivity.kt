@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -85,9 +86,26 @@ fun ThirdActivityContent(
         }
     )
 
-    // selectedItem no nullable, con Saver
     var selectedItem by rememberSaveable(stateSaver = dropdownItemSaver) {
         mutableStateOf(DropdownItem.Jornada(1))
+    }
+
+    val indiceActual by remember {
+        derivedStateOf {
+            itemsDropdown.indexOf(selectedItem)
+        }
+    }
+
+    val esPrimero by remember {
+        derivedStateOf {
+            indiceActual == 0
+        }
+    }
+
+    val esUltimo by remember {
+        derivedStateOf {
+            indiceActual == itemsDropdown.lastIndex
+        }
     }
 
     // Cargar itemsDropdown y partidos iniciales
@@ -160,16 +178,18 @@ fun ThirdActivityContent(
     }
 
     fun moverSeleccion(direccion: Int) {
+        if (itemsDropdown.isEmpty()) return
+
         val indiceActual = itemsDropdown.indexOf(selectedItem)
         if (indiceActual == -1) return
 
-        val nuevoIndice = indiceActual + direccion
+        val nuevoIndice = (indiceActual + direccion)
+            .mod(itemsDropdown.size)   // 🔥 CIRCULAR
 
-        if (nuevoIndice in itemsDropdown.indices) {
-            val nuevoItem = itemsDropdown[nuevoIndice]
-            selectedItem = nuevoItem
-            refreshPartidos(nuevoItem)
-        }
+        val nuevoItem = itemsDropdown[nuevoIndice]
+
+        selectedItem = nuevoItem
+        refreshPartidos(nuevoItem)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -215,12 +235,14 @@ fun ThirdActivityContent(
                         // ⬅️ Flecha izquierda
                         IconButton(
                             onClick = { moverSeleccion(-1) },
-                            enabled = itemsDropdown.indexOf(selectedItem) > 0
+                            enabled = !esPrimero
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.flechaizq),
                                 contentDescription = "Anterior",
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .alpha(if (esPrimero) 0.3f else 1f)
                             )
                         }
 
@@ -293,12 +315,14 @@ fun ThirdActivityContent(
                         // ➡️ Flecha derecha
                         IconButton(
                             onClick = { moverSeleccion(1) },
-                            enabled = itemsDropdown.indexOf(selectedItem) < itemsDropdown.lastIndex
+                            enabled = !esUltimo
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.flechader),
                                 contentDescription = "Siguiente",
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .alpha(if (esUltimo) 0.3f else 1f)
                             )
                         }
                     }
