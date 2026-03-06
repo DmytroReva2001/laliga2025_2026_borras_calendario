@@ -473,10 +473,10 @@ private suspend fun generarCalendarioCopas(
 
         val nombreRonda = when (partidosNivel) {
             16 -> "Dieciseisavos"
-            8  -> "Octavos"
-            4  -> "Cuartos"
-            2  -> "Semifinales"
-            1  -> "Final"
+            8 -> "Octavos"
+            4 -> "Cuartos"
+            2 -> "Semifinales"
+            1 -> "Final"
             else -> "Ronda $ronda"
         }
 
@@ -511,10 +511,6 @@ private suspend fun generarCalendarioCopas(
                     ronda = "Copa del Rey | $nombreRonda | Vuelta"
                 )
 
-                // Ida → Vuelta (misma eliminatoria)
-                ida.siguientePartidoId = vuelta.id
-                ida.posicionEnSiguientePartido = 1
-
                 partidos.add(ida)
                 partidos.add(vuelta)
             }
@@ -535,48 +531,55 @@ private suspend fun generarCalendarioCopas(
         val actual = rondas[nivel]
         val siguiente = rondas[nivel + 1]
 
-        var indexSiguiente = 0
+        // Solo vueltas
+        val vueltas = actual.filterIndexed { index, _ -> index % 2 == 1 }
 
-        // Solo recorrer parejas reales
-        for (i in actual.indices step 2) {
+        for (i in vueltas.indices) {
 
-            if (i + 1 >= actual.size) break
+            if (i >= siguiente.size) break
 
-            val vuelta = actual[i + 1]
-
-            if (indexSiguiente >= siguiente.size) break
-
-            val siguientePartido = siguiente[indexSiguiente]
+            val vuelta = vueltas[i]
+            val siguientePartido = siguiente[i]
 
             vuelta.siguientePartidoId = siguientePartido.id
-            vuelta.posicionEnSiguientePartido = if (indexSiguiente % 2 == 0) 1 else 2
-
-            indexSiguiente++
+            vuelta.posicionEnSiguientePartido =
+                if (i % 2 == 0) 1 else 2
         }
     }
 
     // =========================
-    // 3️⃣ ASIGNAR EQUIPOS A PRIMERA RONDA
+    // 2️⃣ ENLAZAR VUELTA → SIGUIENTE RONDA
     // =========================
 
-    val primeraRonda = rondas[0]
-    var equipoIndex = 0
+    for (nivel in 0 until rondas.size - 1) {
 
-    for (i in primeraRonda.indices step 2) {
+        val actual = rondas[nivel]
+        val siguiente = rondas[nivel + 1]
 
-        if (i + 1 >= primeraRonda.size) break
+        // 🔹 Separar Idas y Vueltas correctamente
+        val vueltas = actual.filter { it.ronda.contains("Vuelta") }
 
-        val ida = primeraRonda[i]
-        val vuelta = primeraRonda[i + 1]
+        var indexSiguiente = 0
 
-        val equipo1 = equiposIniciales[equipoIndex++]
-        val equipo2 = equiposIniciales[equipoIndex++]
+        for (i in vueltas.indices) {
 
-        ida.primerEquipoId = equipo1.id
-        ida.segundoEquipoId = equipo2.id
+            // Cada 2 partidos (Ida+Vuelta) → avanzamos uno en siguiente ronda
+            if (indexSiguiente >= siguiente.size) break
 
-        vuelta.primerEquipoId = equipo2.id
-        vuelta.segundoEquipoId = equipo1.id
+            val vuelta = vueltas[i]
+            val siguientePartido = siguiente[indexSiguiente]
+
+            vuelta.siguientePartidoId = siguientePartido.id
+
+            // Posición dentro del partido siguiente
+            vuelta.posicionEnSiguientePartido =
+                if (i % 2 == 0) 1 else 2
+
+            // Cada dos vueltas, avanzamos al siguiente partido
+            if (i % 2 == 1) {
+                indexSiguiente++
+            }
+        }
     }
 
     // =========================
@@ -591,54 +594,69 @@ private suspend fun generarCalendarioCopas(
 
     val supercopa = mutableListOf<PartidoCopa>()
 
+    var idLocal = idContador
+
+    // 🔹 Crear partidos
     val semifinal1 = PartidoCopa(
-        id = idContador++,
+        id = idLocal++,
         primerEquipoId = 0,
         segundoEquipoId = 0,
         ronda = "Supercopa | Semifinales | Ida"
     )
 
     val semifinal1Vuelta = PartidoCopa(
-        id = idContador++,
+        id = idLocal++,
         primerEquipoId = 0,
         segundoEquipoId = 0,
         ronda = "Supercopa | Semifinales | Vuelta"
     )
 
     val semifinal2 = PartidoCopa(
-        id = idContador++,
+        id = idLocal++,
         primerEquipoId = 0,
         segundoEquipoId = 0,
         ronda = "Supercopa | Semifinales | Ida"
     )
 
     val semifinal2Vuelta = PartidoCopa(
-        id = idContador++,
+        id = idLocal++,
         primerEquipoId = 0,
         segundoEquipoId = 0,
         ronda = "Supercopa | Semifinales | Vuelta"
     )
 
     val finalSupercopa = PartidoCopa(
-        id = idContador + 1,
+        id = idLocal,
         primerEquipoId = 0,
         segundoEquipoId = 0,
         ronda = "Supercopa | Final"
     )
 
-    // 🔗 Ida → Vuelta
+    // =========================
+    // 🔗 ENLACES CORRECTOS
+    // =========================
+
+    // Ida → Vuelta
     semifinal1.siguientePartidoId = semifinal1Vuelta.id
     semifinal1.posicionEnSiguientePartido = 1
 
     semifinal2.siguientePartidoId = semifinal2Vuelta.id
     semifinal2.posicionEnSiguientePartido = 1
 
-    // 🔗 Vuelta → Final
+    // Vuelta → Final
+    // (Cada pareja de semifinal va a la final)
+
+    // Primera semifinal
     semifinal1Vuelta.siguientePartidoId = finalSupercopa.id
     semifinal1Vuelta.posicionEnSiguientePartido = 1
 
+    // Segunda semifinal
     semifinal2Vuelta.siguientePartidoId = finalSupercopa.id
     semifinal2Vuelta.posicionEnSiguientePartido = 2
+
+    // =========================
+    // 🔹 Añadir a lista
+    // =========================
 
     supercopa.addAll(
         listOf(
@@ -649,6 +667,10 @@ private suspend fun generarCalendarioCopas(
             finalSupercopa
         )
     )
+
+    // =========================
+    // 🔹 Guardar
+    // =========================
 
     partidoCopaDao.insertPartidos(supercopa)
 }
