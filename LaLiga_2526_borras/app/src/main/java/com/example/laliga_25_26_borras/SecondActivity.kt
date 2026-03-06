@@ -71,7 +71,17 @@ fun SecondActivityContent() {
     // ✅ SOLUCIÓN: NO rememberSaveable
     val equiposLista = rememberSaveable(
         saver = listSaver(
-            save = { list -> list.map { listOf(it.nombre, it.logo, it.puntos, it.golesMarcados, it.golesEncajados) } },
+            save = { list ->
+                list.map {
+                    listOf(
+                        it.nombre,
+                        it.logo,
+                        it.puntos,
+                        it.golesMarcados,
+                        it.golesEncajados
+                    )
+                }
+            },
             restore = { saved ->
                 saved.map {
                     Equipo(
@@ -126,7 +136,7 @@ fun SecondActivityContent() {
                         onClick = {
                             dialogState.value = true
                             editingEquipoIndex.value = null
-                                  },
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF0066CC),
@@ -173,7 +183,7 @@ fun SecondActivityContent() {
                                 onClick = {
                                     dialogState.value = true
                                     editingEquipoIndex.value = index
-                                          },
+                                },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(12.dp),
@@ -254,8 +264,13 @@ fun SecondActivityContent() {
                                 "Se necesitan al menos 2 equipos",
                                 Toast.LENGTH_SHORT
                             ).show()
+                        } else if (equiposLista.size > 32) {
+                            Toast.makeText(
+                                context,
+                                "No se puede crear más de 32 equipos",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         } else {
-
                             val botLogos = listOf(
                                 R.drawable.defaultteam,
                                 R.drawable.defaultteam2,
@@ -280,36 +295,34 @@ fun SecondActivityContent() {
 
                             // 2️⃣ Rellenar hasta mínimo 6 equipos
                             while (equiposLista.size < 6) {
-
                                 val logo = if (botCreado) {
                                     botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
                                 } else {
                                     botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
                                 }
-
                                 equiposLista.add(
                                     Equipo(
                                         nombre = "Bot",
                                         logo = logo
                                     )
                                 )
-
                                 botIndex++
                             }
 
                             // 🔹 3️⃣ Copa del Rey
                             if (copaDelReyChecked.value) {
-                                if (!isPotenciaDe2(equiposLista.size)) {
-                                    // Añadir 2 bots extra para Copa si faltan equipos
+                                val totalDeseado = siguientePotenciaDe2(equiposLista.size)
+
+                                while (equiposLista.size < totalDeseado) {
                                     equiposLista.add(
-                                        Equipo(nombre = "Bot", logo = R.drawable.defaultteam5, esEquipoLiga = false)
-                                    )
-                                    equiposLista.add(
-                                        Equipo(nombre = "Bot", logo = R.drawable.defaultteam6, esEquipoLiga = false)
+                                        Equipo(
+                                            nombre = "Bot",
+                                            logo = R.drawable.defaultteam5,
+                                            esEquipoLiga = false
+                                        )
                                     )
                                 }
                             }
-
                             coroutineScope.launch(Dispatchers.IO) {
                                 val db = LigaDatabase.getDatabase(context)
                                 val equipoDao = db.equipoDao()
@@ -436,165 +449,147 @@ private suspend fun generarCalendarioCopas(
     equipos: List<Equipo>,
     partidoCopaDao: PartidoCopaDao
 ) {
-    require(equipos.size % 2 == 0) { "El número de equipos debe ser par" }
 
+    if (equipos.size < 2) return
+
+    val equiposIniciales = equipos.shuffled()
+    val totalEquipos = equiposIniciales.size
+
+    val rondas = mutableListOf<MutableList<PartidoCopa>>()
     var idContador = 1
-    var numRonda = 1
 
-    val rondasNombres = mapOf(
-        32 to "Copa del Rey | Dieciseisavos",
-        16 to "Copa del Rey | Octavos",
-        8 to "Copa del Rey | Cuartos",
-        4 to "Copa del Rey | Semifinales",
-        2 to "Copa del Rey | Final"
-    )
+    // =========================
+    // 1️⃣ CREAR TODAS LAS RONDAS
+    // =========================
 
-    val todosPartidos = mutableListOf<PartidoCopa>()
+    var partidosNivel = totalEquipos / 2
+    var ronda = 1
 
-    // 🔹 1️⃣ Primera ronda
-    var partidosRondaActual = mutableListOf<PartidoCopa>()
-    val equiposBarajados = equipos.shuffled()
+    while (partidosNivel >= 1) {
 
-    val nombreRonda = rondasNombres[equipos.size] ?: "Ronda $numRonda"
+        val partidos = mutableListOf<PartidoCopa>()
 
-    val esIdaVuelta = rondasNombres.containsKey(equipos.size)
+        val esFinal = partidosNivel == 1
 
-    for (i in equiposBarajados.indices step 2) {
+        val nombreRonda = when (partidosNivel) {
+            16 -> "Dieciseisavos"
+            8  -> "Octavos"
+            4  -> "Cuartos"
+            2  -> "Semifinales"
+            1  -> "Final"
+            else -> "Ronda $ronda"
+        }
 
-        val equipo1 = equiposBarajados[i]
-        val equipo2 = equiposBarajados[i + 1]
+        if (esFinal) {
 
-        if (esIdaVuelta) {
-
-            // Ida
-            partidosRondaActual.add(
-                PartidoCopa(
-                    id = idContador++,
-                    primerEquipoId = equipo1.id,
-                    segundoEquipoId = equipo2.id,
-                    ronda = "$nombreRonda | Ida"
-                )
+            // 🔥 SOLO UN PARTIDO
+            val final = PartidoCopa(
+                id = idContador++,
+                primerEquipoId = 0,
+                segundoEquipoId = 0,
+                ronda = "Copa del Rey | Final"
             )
 
-            // Vuelta
-            partidosRondaActual.add(
-                PartidoCopa(
-                    id = idContador++,
-                    primerEquipoId = equipo2.id,
-                    segundoEquipoId = equipo1.id,
-                    ronda = "$nombreRonda | Vuelta"
-                )
-            )
+            partidos.add(final)
 
         } else {
-            partidosRondaActual.add(
-                PartidoCopa(
+
+            // 🔥 Ida/Vuelta por emparejamientos
+            repeat(partidosNivel) {
+
+                val ida = PartidoCopa(
                     id = idContador++,
-                    primerEquipoId = equipo1.id,
-                    segundoEquipoId = equipo2.id,
-                    ronda = nombreRonda
-                )
-            )
-
-            numRonda++
-        }
-    }
-
-    todosPartidos.addAll(partidosRondaActual)
-
-    // 🔹 2️⃣ Generar rondas hasta la final de la Copa
-    while (partidosRondaActual.size/2 > 1) {
-        val partidosSiguienteRonda = mutableListOf<PartidoCopa>()
-        val nombreSiguienteRonda = rondasNombres[partidosRondaActual.size/2] ?: "Ronda Siguiente"
-
-        var i = 0
-        while (i + 1 < partidosRondaActual.size/2) {
-            if (nombreSiguienteRonda.contains("Final"))
-            {
-                val final = PartidoCopa(
-                    id = idContador++,
-                    primerEquipoId = 0, // placeholder
-                    segundoEquipoId = 0, // placeholder
-                    ronda = nombreSiguienteRonda
+                    primerEquipoId = 0,
+                    segundoEquipoId = 0,
+                    ronda = "Copa del Rey | $nombreRonda | Ida"
                 )
 
-                partidosSiguienteRonda.add(final)
-
-                i += 2
-            }
-            else
-            {
-                val siguientePartidoIda = PartidoCopa(
+                val vuelta = PartidoCopa(
                     id = idContador++,
-                    primerEquipoId = 0, // placeholder
-                    segundoEquipoId = 0, // placeholder
-                    ronda = "$nombreSiguienteRonda | Ida"
+                    primerEquipoId = 0,
+                    segundoEquipoId = 0,
+                    ronda = "Copa del Rey | $nombreRonda | Vuelta"
                 )
 
-                val siguientePartidoVuelta = PartidoCopa(
-                    id = idContador++,
-                    primerEquipoId = 0, // placeholder
-                    segundoEquipoId = 0, // placeholder
-                    ronda = "$nombreSiguienteRonda | Vuelta"
-                )
+                // Ida → Vuelta (misma eliminatoria)
+                ida.siguientePartidoId = vuelta.id
+                ida.posicionEnSiguientePartido = 1
 
-                partidosSiguienteRonda.add(siguientePartidoIda)
-                partidosSiguienteRonda.add(siguientePartidoVuelta)
-
-                // 🔹 Enlazar partidos actuales con el siguiente partido
-                partidosRondaActual[i].siguientePartidoId = siguientePartidoIda.id
-                partidosRondaActual[i].posicionEnSiguientePartido = 1
-
-                partidosRondaActual[i + 1].siguientePartidoId = siguientePartidoIda.id
-                partidosRondaActual[i + 1].posicionEnSiguientePartido = 2
-
-                i += 2
+                partidos.add(ida)
+                partidos.add(vuelta)
             }
         }
 
-        todosPartidos.addAll(partidosSiguienteRonda)
-        partidosRondaActual = partidosSiguienteRonda
+        rondas.add(partidos)
+
+        partidosNivel /= 2
+        ronda++
     }
 
-        // 🔹 3️⃣ Crear Supercopa (2 semifinales + final)
-        // 🔹 Semifinales Supercopa
-        val semifinalSupercopa1 = PartidoCopa(
-            id = idContador++,
-            primerEquipoId = 0, // Ganador/Finalista Copa
-            segundoEquipoId = 0, // Placeholder (ej: campeón liga o 3º)
-            ronda = "Supercopa | Semifinales"
-        )
+    // =========================
+    // 2️⃣ ENLAZAR VUELTA → SIGUIENTE RONDA
+    // =========================
 
-        val semifinalSupercopa2 = PartidoCopa(
-            id = idContador++,
-            primerEquipoId = 0, // Ganador/Finalista Copa
-            segundoEquipoId = 0, // Placeholder (ej: subcampeón liga)
-            ronda = "Supercopa | Semifinales"
-        )
+    for (nivel in 0 until rondas.size - 1) {
 
-        // 🔹 Final Supercopa
-        val finalSupercopa = PartidoCopa(
-            id = idContador + 1,
-            primerEquipoId = 0, // Ganador semi 1
-            segundoEquipoId = 0, // Ganador semi 2
-            ronda = "Supercopa | Final"
-        )
+        val actual = rondas[nivel]
+        val siguiente = rondas[nivel + 1]
 
-        // 🔹 Enlazar semifinales con la final
-        semifinalSupercopa1.siguientePartidoId = finalSupercopa.id
-        semifinalSupercopa1.posicionEnSiguientePartido = 1
+        var indexSiguiente = 0
 
-        semifinalSupercopa2.siguientePartidoId = finalSupercopa.id
-        semifinalSupercopa2.posicionEnSiguientePartido = 2
+        // Solo recorrer parejas reales
+        for (i in actual.indices step 2) {
 
-        todosPartidos.addAll(
-            listOf(
-                semifinalSupercopa1,
-                semifinalSupercopa2,
-                finalSupercopa
-            )
-        )
+            if (i + 1 >= actual.size) break
 
-    partidoCopaDao.insertPartidos(todosPartidos)
+            val vuelta = actual[i + 1]
+
+            if (indexSiguiente >= siguiente.size) break
+
+            val siguientePartido = siguiente[indexSiguiente]
+
+            vuelta.siguientePartidoId = siguientePartido.id
+            vuelta.posicionEnSiguientePartido = if (indexSiguiente % 2 == 0) 1 else 2
+
+            indexSiguiente++
+        }
+    }
+
+    // =========================
+    // 3️⃣ ASIGNAR EQUIPOS A PRIMERA RONDA
+    // =========================
+
+    val primeraRonda = rondas[0]
+    var equipoIndex = 0
+
+    for (i in primeraRonda.indices step 2) {
+
+        if (i + 1 >= primeraRonda.size) break
+
+        val ida = primeraRonda[i]
+        val vuelta = primeraRonda[i + 1]
+
+        val equipo1 = equiposIniciales[equipoIndex++]
+        val equipo2 = equiposIniciales[equipoIndex++]
+
+        ida.primerEquipoId = equipo1.id
+        ida.segundoEquipoId = equipo2.id
+
+        vuelta.primerEquipoId = equipo2.id
+        vuelta.segundoEquipoId = equipo1.id
+    }
+
+    // =========================
+    // 4️⃣ GUARDAR
+    // =========================
+
+    partidoCopaDao.insertPartidos(rondas.flatten())
 }
-fun isPotenciaDe2(n: Int): Boolean = n > 0 && (n and (n - 1)) == 0
+
+fun siguientePotenciaDe2(n: Int): Int {
+    var potencia = 1
+    while (potencia < n) {
+        potencia *= 2
+    }
+    return potencia
+}
