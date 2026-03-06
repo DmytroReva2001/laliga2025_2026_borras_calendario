@@ -564,21 +564,33 @@ fun ThirdActivityContent(
                                         }
 
                                         // Modificar Semis de Supercopa con finalistas de Copa del Rey
-                                        if (partidoModificado?.ronda == "Copa del Rey | Final" &&  partidoModificado.jugado) {
+                                        if (partidoModificado?.ronda == "Copa del Rey | Final" && partidoModificado.jugado) {
 
                                             val semifinalesSupercopa = db.partidoCopaDao().getSemifinalesSupercopa()
 
-                                            // Guardamos los equipos finalistas en una lista
-                                            val equiposFinal = listOf(partidoModificado.primerEquipoId, partidoModificado.segundoEquipoId)
+                                            // Separar idas y vueltas
+                                            val idas = semifinalesSupercopa.filter { it.ronda.contains("Ida") }
+                                            val vueltas = semifinalesSupercopa.filter { it.ronda.contains("Vuelta") }
 
-                                            // Asignamos cada finalista a una semifinal
-                                            for ((index, semifinal) in semifinalesSupercopa.withIndex()) {
-                                                if (index == 0) {
-                                                    semifinal.primerEquipoId = equiposFinal[0]
-                                                } else {
-                                                    semifinal.primerEquipoId = equiposFinal[1]
+                                            val equiposFinal = listOf(
+                                                partidoModificado.primerEquipoId,
+                                                partidoModificado.segundoEquipoId
+                                            )
+
+                                            for (i in equiposFinal.indices) {
+
+                                                val ida = idas.getOrNull(i)
+                                                val vuelta = vueltas.getOrNull(i)
+
+                                                if (ida != null) {
+                                                    ida.primerEquipoId = equiposFinal[i]
+                                                    db.partidoCopaDao().insertPartidoCopa(ida)
                                                 }
-                                                db.partidoCopaDao().insertPartidoCopa(semifinal) // REPLACE
+
+                                                if (vuelta != null) {
+                                                    vuelta.primerEquipoId = equiposFinal[i]
+                                                    db.partidoCopaDao().insertPartidoCopa(vuelta)
+                                                }
                                             }
                                         }
                                         // Refrescar UI
@@ -627,7 +639,7 @@ private fun extraerIdPartidoSupercopa(
 ): Int? {
     var siguienteId = paramId
     if (partido.ronda == "Copa del Rey | Final") {
-        val semifinalesSupercopa = db.partidoCopaDao().getPartidosPorRonda("Supercopa | Semifinales")
+        val semifinalesSupercopa = db.partidoCopaDao().getPartidosPorRonda("Supercopa | Semifinales | Ida")
         semifinalesSupercopa.forEach { semi ->
             if (semi.primerEquipoId == equipoId || semi.segundoEquipoId == equipoId) {
                 siguienteId = semi.id
@@ -669,7 +681,6 @@ private suspend fun revisarPartidosSupercopa(
                 db.partidoCopaDao().insertPartidoCopa(final)
             }
         }
-
         return
     }
 
@@ -727,7 +738,7 @@ private suspend fun revisarPartidosSupercopa(
     }
 
     val semi1 = semifinalesSupercopa.getOrNull(0)
-    val semi2 = semifinalesSupercopa.getOrNull(1)
+    val semi2 = semifinalesSupercopa.getOrNull(2)
 
     if (semi1 != null && semi2 != null) {
 
