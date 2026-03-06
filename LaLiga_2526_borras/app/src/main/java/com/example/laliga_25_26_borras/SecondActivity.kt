@@ -547,38 +547,28 @@ private suspend fun generarCalendarioCopas(
         }
     }
 
-    // =========================
-    // 2️⃣ ENLAZAR VUELTA → SIGUIENTE RONDA
-    // =========================
-
     for (nivel in 0 until rondas.size - 1) {
 
         val actual = rondas[nivel]
         val siguiente = rondas[nivel + 1]
 
-        // 🔹 Separar Idas y Vueltas correctamente
         val vueltas = actual.filter { it.ronda.contains("Vuelta") }
-
-        var indexSiguiente = 0
+        val idasSiguiente = siguiente.filter { it.ronda.contains("Ida") }
 
         for (i in vueltas.indices) {
 
-            // Cada 2 partidos (Ida+Vuelta) → avanzamos uno en siguiente ronda
-            if (indexSiguiente >= siguiente.size) break
+            val bloqueIndex = i / 2
+
+            if (bloqueIndex >= idasSiguiente.size) break
 
             val vuelta = vueltas[i]
-            val siguientePartido = siguiente[indexSiguiente]
+            val partidoDestino = idasSiguiente[bloqueIndex]
 
-            vuelta.siguientePartidoId = siguientePartido.id
+            vuelta.siguientePartidoId = partidoDestino.id
 
-            // Posición dentro del partido siguiente
+            // 🔥 Posición correcta dentro del bloque
             vuelta.posicionEnSiguientePartido =
                 if (i % 2 == 0) 1 else 2
-
-            // Cada dos vueltas, avanzamos al siguiente partido
-            if (i % 2 == 1) {
-                indexSiguiente++
-            }
         }
     }
 
