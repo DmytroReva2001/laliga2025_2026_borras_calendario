@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.bd.Equipo
 import com.example.laliga_25_26_borras.bd.LigaDatabase
 import com.example.laliga_25_26_borras.bd.Partido
 import com.example.laliga_25_26_borras.bd.PartidoCopa
@@ -30,7 +29,6 @@ import com.example.laliga_25_26_borras.elements.PartidoLigaCardResponsive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.text.get
 
 // 🔹 Modelo tipado para dropdown
 sealed class DropdownItem {
@@ -355,7 +353,7 @@ fun ThirdActivityContent(
                                                 while (siguienteId != null) {
                                                     val siguientePartido = db.partidoCopaDao().getPartidoById(siguienteId)
 
-                                                    if (siguientePartido != null) {
+                                                    if (siguientePartido != null && !siguientePartido.ronda.contains("Vuelta")) {
                                                         // Modificar
                                                         if (siguientePartido.primerEquipoId == equipoId)
                                                             siguientePartido.primerEquipoId = 0
@@ -366,7 +364,6 @@ fun ThirdActivityContent(
                                                         // Actualzar datos
                                                         db.partidoCopaDao().insertPartidoCopa(siguientePartido) // RESET
                                                         db.partidoCopaDao().updateJugado(siguientePartido.id,false)
-
 
                                                         // Establecer siguiente partido
                                                         siguienteId = siguientePartido.siguientePartidoId
@@ -429,20 +426,29 @@ fun ThirdActivityContent(
                                                     partidoModificado.jugado
                                                 ) {
 
-                                                    val siguientePartido =
+                                                    val siguientePartidoIda =
                                                         db.partidoCopaDao()
                                                             .getPartidoById(partidoModificado.siguientePartidoId!!)
 
-                                                    if (siguientePartido != null) {
+                                                    val siguientePartidoVueltaId = partidoModificado.siguientePartidoId!! + 1
+                                                    val siguientePartidoVuelta =
+                                                        db.partidoCopaDao()
+                                                            .getPartidoById(siguientePartidoVueltaId)
+
+                                                    if (siguientePartidoIda != null && siguientePartidoVuelta != null) {
 
                                                         if (partidoModificado.posicionEnSiguientePartido == 1) {
-                                                            siguientePartido.primerEquipoId = ganadorId
+                                                            siguientePartidoIda.primerEquipoId = ganadorId
+                                                            siguientePartidoVuelta.segundoEquipoId = ganadorId
                                                         } else {
-                                                            siguientePartido.segundoEquipoId = ganadorId
+                                                            siguientePartidoIda.segundoEquipoId = ganadorId
+                                                            siguientePartidoVuelta.primerEquipoId = ganadorId
                                                         }
 
                                                         db.partidoCopaDao()
-                                                            .insertPartidoCopa(siguientePartido)
+                                                            .insertPartidoCopa(siguientePartidoIda)
+                                                        db.partidoCopaDao()
+                                                            .insertPartidoCopa(siguientePartidoVuelta)
                                                     }
                                                 }
                                             }

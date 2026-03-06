@@ -522,51 +522,28 @@ private suspend fun generarCalendarioCopas(
         ronda++
     }
 
-    // =========================
-    // 2️⃣ ENLAZAR VUELTA → SIGUIENTE RONDA
-    // =========================
-
-    for (nivel in 0 until rondas.size - 1) {
-
-        val actual = rondas[nivel]
-        val siguiente = rondas[nivel + 1]
-
-        // Solo vueltas
-        val vueltas = actual.filterIndexed { index, _ -> index % 2 == 1 }
-
-        for (i in vueltas.indices) {
-
-            if (i >= siguiente.size) break
-
-            val vuelta = vueltas[i]
-            val siguientePartido = siguiente[i]
-
-            vuelta.siguientePartidoId = siguientePartido.id
-            vuelta.posicionEnSiguientePartido =
-                if (i % 2 == 0) 1 else 2
-        }
-    }
-
     for (nivel in 0 until rondas.size - 1) {
 
         val actual = rondas[nivel]
         val siguiente = rondas[nivel + 1]
 
         val vueltas = actual.filter { it.ronda.contains("Vuelta") }
-        val idasSiguiente = siguiente.filter { it.ronda.contains("Ida") }
+
+        val siguienteIdas = siguiente.filter { it.ronda.contains("Ida") }
+
+        // Si no hay ida en la siguiente ronda → es final (partido único)
+        val destinos = siguienteIdas.ifEmpty { siguiente }
 
         for (i in vueltas.indices) {
 
             val bloqueIndex = i / 2
-
-            if (bloqueIndex >= idasSiguiente.size) break
+            if (bloqueIndex >= destinos.size) break
 
             val vuelta = vueltas[i]
-            val partidoDestino = idasSiguiente[bloqueIndex]
+            val partidoDestino = destinos[bloqueIndex]
 
             vuelta.siguientePartidoId = partidoDestino.id
 
-            // 🔥 Posición correcta dentro del bloque
             vuelta.posicionEnSiguientePartido =
                 if (i % 2 == 0) 1 else 2
         }
