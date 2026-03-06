@@ -370,6 +370,14 @@ fun ThirdActivityContent(
 
                                                         siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
                                                     }
+                                                    else if (siguientePartido != null && siguientePartido.ronda.contains("Vuelta"))
+                                                    {
+                                                        db.partidoCopaDao().updateJugado(siguientePartido.id,false)
+                                                        // Establecer siguiente partido
+                                                        siguienteId = siguientePartido.siguientePartidoId
+
+                                                        siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
+                                                    }
                                                 }
                                             }
                                         }
@@ -380,7 +388,7 @@ fun ThirdActivityContent(
 
                                         val partidoModificado = db.partidoCopaDao().getPartidoById(partido.id)
 
-                                        // 🔥 Solo calcular agregado si es partido de VUELTA
+                                        // 🔥 Solo calcular agregado si es partido de VUELTA o es IDA pero VUELTA está jugada
                                         if (partidoModificado?.ronda?.contains("Vuelta") == true) {
 
                                             // Buscar partido de IDA con los mismos equipos
@@ -459,6 +467,73 @@ fun ThirdActivityContent(
                                                     "Partido de ida no ha sido disputado aún.",
                                                     Toast.LENGTH_SHORT
                                                 ).show()
+                                            }
+                                        }
+                                        else if (partidoModificado?.ronda?.contains("Ida") == true) {
+
+                                            partidoModificado.siguientePartidoId?.let { id ->
+                                                val siguientePartido = db.partidoCopaDao().getPartidoById(id)
+                                                if (siguientePartido?.jugado ?: false)
+                                                {
+                                                    // 🔥 SUMA DE GOLES
+                                                    val totalEquipo1 =
+                                                        siguientePartido.golesPrimerEquipo + golesVisitanteUI
+
+                                                    val totalEquipo2 =
+                                                        siguientePartido.golesSegundoEquipo + golesLocalUI
+
+                                                    var ganadorId: Int? = null
+
+                                                    if (totalEquipo1 > totalEquipo2) {
+                                                        ganadorId = siguientePartido.primerEquipoId
+                                                    } else if (totalEquipo2 > totalEquipo1) {
+                                                        ganadorId = siguientePartido.segundoEquipoId
+                                                    } else {
+                                                        withContext(Dispatchers.Main) {
+                                                            Toast.makeText(
+                                                                context,
+                                                                "Empate global $totalEquipo1:$totalEquipo2. Actualice marcador tras penaltis.",
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        }
+                                                        // Restablecer el botón
+                                                        db.partidoCopaDao().updateJugado(partidoModificado.id, false)
+
+                                                        // No hay ganador
+                                                        ganadorId = null
+                                                    }
+                                                    // 🔁 REASIGNAR SOLO SI HAY SIGUIENTE PARTIDO
+                                                    if (!modificar &&
+                                                        ganadorId != null &&
+                                                        siguientePartido.siguientePartidoId != null
+                                                    ) {
+
+                                                        val siguientePartidoIda =
+                                                            db.partidoCopaDao()
+                                                                .getPartidoById(siguientePartido.siguientePartidoId!!)
+
+                                                        val siguientePartidoVueltaId = siguientePartido.siguientePartidoId!! + 1
+                                                        val siguientePartidoVuelta =
+                                                            db.partidoCopaDao()
+                                                                .getPartidoById(siguientePartidoVueltaId)
+
+                                                        if (siguientePartidoIda != null && siguientePartidoVuelta != null) {
+
+                                                            if (siguientePartido.posicionEnSiguientePartido == 1) {
+                                                                siguientePartidoIda.primerEquipoId = ganadorId
+                                                                siguientePartidoVuelta.segundoEquipoId = ganadorId
+                                                            } else {
+                                                                siguientePartidoIda.segundoEquipoId = ganadorId
+                                                                siguientePartidoVuelta.primerEquipoId = ganadorId
+                                                            }
+
+                                                            db.partidoCopaDao()
+                                                                .insertPartidoCopa(siguientePartidoIda)
+                                                            db.partidoCopaDao()
+                                                                .insertPartidoCopa(siguientePartidoVuelta)
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
 
