@@ -584,6 +584,73 @@ private suspend fun generarCalendarioCopas(
     // =========================
 
     partidoCopaDao.insertPartidos(rondas.flatten())
+
+    // =========================
+    // 🔹 5️⃣ SUPERCOPA
+    // =========================
+
+    val supercopa = mutableListOf<PartidoCopa>()
+
+    val semifinal1 = PartidoCopa(
+        id = idContador++,
+        primerEquipoId = 0,
+        segundoEquipoId = 0,
+        ronda = "Supercopa | Semifinales | Ida"
+    )
+
+    val semifinal1Vuelta = PartidoCopa(
+        id = idContador++,
+        primerEquipoId = 0,
+        segundoEquipoId = 0,
+        ronda = "Supercopa | Semifinales | Vuelta"
+    )
+
+    val semifinal2 = PartidoCopa(
+        id = idContador++,
+        primerEquipoId = 0,
+        segundoEquipoId = 0,
+        ronda = "Supercopa | Semifinales | Ida"
+    )
+
+    val semifinal2Vuelta = PartidoCopa(
+        id = idContador++,
+        primerEquipoId = 0,
+        segundoEquipoId = 0,
+        ronda = "Supercopa | Semifinales | Vuelta"
+    )
+
+    val finalSupercopa = PartidoCopa(
+        id = idContador + 1,
+        primerEquipoId = 0,
+        segundoEquipoId = 0,
+        ronda = "Supercopa | Final"
+    )
+
+    // 🔗 Ida → Vuelta
+    semifinal1.siguientePartidoId = semifinal1Vuelta.id
+    semifinal1.posicionEnSiguientePartido = 1
+
+    semifinal2.siguientePartidoId = semifinal2Vuelta.id
+    semifinal2.posicionEnSiguientePartido = 1
+
+    // 🔗 Vuelta → Final
+    semifinal1Vuelta.siguientePartidoId = finalSupercopa.id
+    semifinal1Vuelta.posicionEnSiguientePartido = 1
+
+    semifinal2Vuelta.siguientePartidoId = finalSupercopa.id
+    semifinal2Vuelta.posicionEnSiguientePartido = 2
+
+    supercopa.addAll(
+        listOf(
+            semifinal1,
+            semifinal1Vuelta,
+            semifinal2,
+            semifinal2Vuelta,
+            finalSupercopa
+        )
+    )
+
+    partidoCopaDao.insertPartidos(supercopa)
 }
 
 fun siguientePotenciaDe2(n: Int): Int {
