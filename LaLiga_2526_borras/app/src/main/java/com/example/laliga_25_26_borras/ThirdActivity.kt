@@ -436,19 +436,6 @@ fun ThirdActivityContent(
                                                     ganadorId = partidoIda.primerEquipoId
                                                 } else if (totalEquipo2 > totalEquipo1) {
                                                     ganadorId = partidoIda.segundoEquipoId
-                                                } else {
-                                                    withContext(Dispatchers.Main) {
-                                                        Toast.makeText(
-                                                            context,
-                                                            "Empate global $totalEquipo1:$totalEquipo2. Actualice marcador tras penaltis.",
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
-                                                    }
-                                                    // Restablecer el botón
-                                                    db.partidoCopaDao().updateJugado(partidoModificado.id, false)
-
-                                                    // No hay ganador
-                                                    ganadorId = null
                                                 }
 
                                                 // 🔁 REASIGNAR SOLO SI HAY SIGUIENTE PARTIDO
@@ -484,16 +471,6 @@ fun ThirdActivityContent(
                                                     }
                                                 }
                                             }
-                                            else if (!partidoModificado.jugado)
-                                            {
-                                                withContext(Dispatchers.Main) {
-                                                    Toast.makeText(
-                                                        context,
-                                                        "Partido de ida no ha sido disputado aún.",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                            }
                                         }
                                         else if (partidoModificado?.ronda?.contains("Ida") == true) {
 
@@ -514,20 +491,8 @@ fun ThirdActivityContent(
                                                         ganadorId = siguientePartido.primerEquipoId
                                                     } else if (totalEquipo2 > totalEquipo1) {
                                                         ganadorId = siguientePartido.segundoEquipoId
-                                                    } else {
-                                                        withContext(Dispatchers.Main) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                "Empate global $totalEquipo1:$totalEquipo2. Actualice marcador tras penaltis.",
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
-                                                        }
-                                                        // Restablecer el botón
-                                                        db.partidoCopaDao().updateJugado(partidoModificado.id, false)
-
-                                                        // No hay ganador
-                                                        ganadorId = null
                                                     }
+
                                                     // 🔁 REASIGNAR SOLO SI HAY SIGUIENTE PARTIDO
                                                     if (!modificar &&
                                                         ganadorId != null &&
