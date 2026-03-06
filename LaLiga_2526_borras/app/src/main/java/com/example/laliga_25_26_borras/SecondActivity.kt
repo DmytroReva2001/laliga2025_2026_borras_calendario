@@ -612,6 +612,27 @@ private suspend fun generarCalendarioCopas(
     }
 
     // =========================
+    // 🔗 ENLAZAR IDA → VUELTA (MISMA ELIMINATORIA)
+    // =========================
+
+    for (nivel in 0 until rondas.size) {
+
+        val actual = rondas[nivel]
+
+        val idas = actual.filter { it.ronda.contains("Ida") }
+
+        for (ida in idas) {
+
+            val vuelta = actual.firstOrNull { it.id == ida.id + 1 }
+
+            if (vuelta != null) {
+                ida.siguientePartidoId = vuelta.id
+                ida.posicionEnSiguientePartido = 1
+            }
+        }
+    }
+
+    // =========================
     // 4️⃣ GUARDAR
     // =========================
 
