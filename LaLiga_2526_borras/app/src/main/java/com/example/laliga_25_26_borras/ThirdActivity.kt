@@ -651,23 +651,41 @@ private fun extraerIdPartidoSupercopa(
 private suspend fun revisarPartidosSupercopa(
     db: LigaDatabase
 ) {
-    val semifinalesSupercopa = db.partidoCopaDao().getSemifinalesSupercopa()
+
+    val semifinalesSupercopa = db.partidoCopaDao()
+        .getSemifinalesSupercopa()
+        .sortedBy { it.id }
 
     // 1️⃣ Si la liga NO está finalizada, resetear semis y final
     if (!db.partidoDao().esLigaFinalizada()) {
 
+        val idas = semifinalesSupercopa.filter { it.ronda.contains("Ida") }
+        val vueltas = semifinalesSupercopa.filter { it.ronda.contains("Vuelta") }
+
         var seReseteoSemis = false
 
-        semifinalesSupercopa.forEach { semi ->
-            if (semi.segundoEquipoId != 0) {
-                semi.segundoEquipoId = 0
-                semi.jugado = false
-                db.partidoCopaDao().insertPartidoCopa(semi)
+        for (i in idas.indices) {
+
+            val ida = idas.getOrNull(i)
+            val vuelta = vueltas.getOrNull(i)
+
+            if (ida != null && ida.segundoEquipoId != 0) {
+
+                ida.segundoEquipoId = 0
+                ida.jugado = false
+
+                vuelta?.primerEquipoId = 0
+                vuelta?.jugado = false
+
+                db.partidoCopaDao().insertPartidoCopa(ida)
+                vuelta?.let { db.partidoCopaDao().insertPartidoCopa(it) }
+
                 seReseteoSemis = true
             }
         }
 
         if (seReseteoSemis) {
+
             val finalSupercopa = db.partidoCopaDao()
                 .getPartidosPorRonda("Supercopa | Final")
                 .firstOrNull()
@@ -678,9 +696,11 @@ private suspend fun revisarPartidosSupercopa(
                 final.golesPrimerEquipo = 0
                 final.golesSegundoEquipo = 0
                 final.jugado = false
+
                 db.partidoCopaDao().insertPartidoCopa(final)
             }
         }
+
         return
     }
 
@@ -737,42 +757,56 @@ private suspend fun revisarPartidosSupercopa(
         return clasificacionOrdenada.first { it.id !in excluidos }.id
     }
 
-    val semi1 = semifinalesSupercopa.getOrNull(0)
-    val semi2 = semifinalesSupercopa.getOrNull(2)
+    val idas = semifinalesSupercopa.filter { it.ronda.contains("Ida") }
+    val vueltas = semifinalesSupercopa.filter { it.ronda.contains("Vuelta") }
 
-    if (semi1 != null && semi2 != null) {
+    val semi1Ida = idas.getOrNull(0)
+    val semi2Ida = idas.getOrNull(1)
 
-        // Equipos ya fijos por Copa
-        val copaEquipos = setOf(semi1.primerEquipoId, semi2.primerEquipoId)
+    val semi1Vuelta = vueltas.getOrNull(0)
+    val semi2Vuelta = vueltas.getOrNull(1)
+
+    if (semi1Ida != null && semi2Ida != null) {
+
+        val copaEquipos = setOf(semi1Ida.primerEquipoId, semi2Ida.primerEquipoId)
 
         // 1️⃣ Asignar semi1
-        if (!semi1.jugado) {
-            val excluidos = copaEquipos + setOf(semi2.segundoEquipoId)
+        if (!semi1Ida.jugado) {
+
+            val excluidos = copaEquipos + setOf(semi2Ida.segundoEquipoId)
             var candidato = elegirLiderDisponible(excluidos)
 
-            // Si el candidato coincide con el equipo de Copa de la misma semi, buscar sustituto
-            if (candidato == semi1.primerEquipoId) {
+            if (candidato == semi1Ida.primerEquipoId) {
                 candidato = elegirLiderDisponible(excluidos + setOf(candidato))
             }
 
-            if (semi1.segundoEquipoId != candidato) {
-                semi1.segundoEquipoId = candidato
-                db.partidoCopaDao().insertPartidoCopa(semi1)
+            if (semi1Ida.segundoEquipoId != candidato) {
+
+                semi1Ida.segundoEquipoId = candidato
+                semi1Vuelta?.primerEquipoId = candidato
+
+                db.partidoCopaDao().insertPartidoCopa(semi1Ida)
+                semi1Vuelta?.let { db.partidoCopaDao().insertPartidoCopa(it) }
             }
         }
 
         // 2️⃣ Asignar semi2
-        if (!semi2.jugado) {
-            val excluidos = copaEquipos + setOf(semi1.segundoEquipoId)
+        if (!semi2Ida.jugado) {
+
+            val excluidos = copaEquipos + setOf(semi1Ida.segundoEquipoId)
             var candidato = elegirLiderDisponible(excluidos)
 
-            if (candidato == semi2.primerEquipoId) {
+            if (candidato == semi2Ida.primerEquipoId) {
                 candidato = elegirLiderDisponible(excluidos + setOf(candidato))
             }
 
-            if (semi2.segundoEquipoId != candidato) {
-                semi2.segundoEquipoId = candidato
-                db.partidoCopaDao().insertPartidoCopa(semi2)
+            if (semi2Ida.segundoEquipoId != candidato) {
+
+                semi2Ida.segundoEquipoId = candidato
+                semi2Vuelta?.primerEquipoId = candidato
+
+                db.partidoCopaDao().insertPartidoCopa(semi2Ida)
+                semi2Vuelta?.let { db.partidoCopaDao().insertPartidoCopa(it) }
             }
         }
     }
