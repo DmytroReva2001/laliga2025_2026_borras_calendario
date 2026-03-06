@@ -58,10 +58,71 @@ fun PartidoCopaCardResponsive(
         }
     }
 
+    // 🔥 CALCULO GLOBAL CENTRALIZADO
+    val esFinal = partido.ronda.contains("| Final", ignoreCase = true)
+    val mostrarGlobal = !esFinal
+
+    var globalLocal by remember { mutableStateOf(0) }
+    var globalVisitante by remember { mutableStateOf(0) }
+
+    LaunchedEffect(partido.id, partido.jugado, partido.golesPrimerEquipo, partido.golesSegundoEquipo, partidoEliminatoria) {
+
+        if (!mostrarGlobal) return@LaunchedEffect
+
+        coroutineScope.launch(Dispatchers.IO) {
+
+            var golesIdaLocal = 0
+            var golesIdaVisitante = 0
+            var golesVueltaLocal = 0
+            var golesVueltaVisitante = 0
+
+            // 🔹 Si es VUELTA → buscar IDA (id - 1)
+            if (partido.ronda.contains("Vuelta", true)) {
+
+                val ida = db.partidoCopaDao().getPartidoById(partido.id - 1)
+
+                if (ida?.jugado == true) {
+                    golesIdaLocal = ida.golesPrimerEquipo
+                    golesIdaVisitante = ida.golesSegundoEquipo
+                }
+
+                if (partido.jugado) {
+                    golesVueltaLocal = partido.golesPrimerEquipo
+                    golesVueltaVisitante = partido.golesSegundoEquipo
+                }
+            }
+
+            // 🔹 Si es IDA → buscar VUELTA (id + 1)
+            if (partido.ronda.contains("Ida", true)) {
+
+                if (partido.jugado) {
+                    golesIdaLocal = partido.golesPrimerEquipo
+                    golesIdaVisitante = partido.golesSegundoEquipo
+                }
+
+                val vuelta = db.partidoCopaDao().getPartidoById(partido.id + 1)
+
+                if (vuelta?.jugado == true) {
+                    golesVueltaLocal = vuelta.golesPrimerEquipo
+                    golesVueltaVisitante = vuelta.golesSegundoEquipo
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+
+                globalLocal = golesIdaLocal + golesVueltaVisitante
+                globalVisitante = golesIdaVisitante + golesVueltaLocal
+            }
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp),
+            .height(
+                if (esFinal) 180.dp
+                else 210.dp
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
@@ -70,6 +131,33 @@ fun PartidoCopaCardResponsive(
                 .padding(8.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
+            // 🔥 BLOQUE GLOBAL (solo eliminatorias, no Final)
+            if (mostrarGlobal) {
+
+                val esVuelta = partido.ronda.contains("Vuelta", true)
+
+                val textoGlobal = if (esVuelta) {
+                    // 🔁 Invertido en Vuelta
+                    "(Global: $globalVisitante - $globalLocal)"
+                } else {
+                    // 🔹 Normal en Ida
+                    "(Global: $globalLocal - $globalVisitante)"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = textoGlobal,
+                        fontSize = 16.sp,
+                        color = Color.DarkGray
+                    )
+                }
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
