@@ -583,6 +583,45 @@ private suspend fun generarCalendarioCopas(
     }
 
     // =========================
+    // 🔹 3️⃣ ASIGNAR EQUIPOS A PRIMERA RONDA
+    // =========================
+
+    // Primera ronda = rondas[0]
+    val primeraRonda = rondas[0]
+
+    // Obtener solo partidos de IDA
+    val idasPrimeraRonda =
+        primeraRonda.filter { it.ronda.contains("Ida") }
+
+    var equipoIndex = 0
+
+    for (i in idasPrimeraRonda.indices) {
+
+        if (equipoIndex + 1 >= equiposIniciales.size) break
+
+        val ida = idasPrimeraRonda[i]
+
+        val equipoLocal = equiposIniciales[equipoIndex++]
+        val equipoVisitante = equiposIniciales[equipoIndex++]
+
+        // Ida
+        ida.primerEquipoId = equipoLocal.id
+        ida.segundoEquipoId = equipoVisitante.id
+
+        // Buscar su vuelta (misma pareja)
+        val vuelta = primeraRonda.firstOrNull {
+            it.ronda == ida.ronda.replace("Ida", "Vuelta") &&
+                    it.id == ida.id + 1
+        }
+
+        if (vuelta != null) {
+            // Vuelta invertida
+            vuelta.primerEquipoId = equipoVisitante.id
+            vuelta.segundoEquipoId = equipoLocal.id
+        }
+    }
+
+    // =========================
     // 4️⃣ GUARDAR
     // =========================
 
