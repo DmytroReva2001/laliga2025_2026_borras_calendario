@@ -454,20 +454,23 @@ fun ThirdActivityContent(
                                                         db.partidoCopaDao()
                                                             .getPartidoById(siguientePartidoVueltaId)
 
-                                                    if (siguientePartidoIda != null && siguientePartidoVuelta != null) {
+                                                    if (siguientePartidoIda != null) {
 
                                                         if (partidoModificado.posicionEnSiguientePartido == 1) {
                                                             siguientePartidoIda.primerEquipoId = ganadorId
-                                                            siguientePartidoVuelta.segundoEquipoId = ganadorId
+                                                            if (siguientePartidoVuelta != null)
+                                                                siguientePartidoVuelta.segundoEquipoId = ganadorId
                                                         } else {
                                                             siguientePartidoIda.segundoEquipoId = ganadorId
-                                                            siguientePartidoVuelta.primerEquipoId = ganadorId
+                                                            if (siguientePartidoVuelta != null)
+                                                                siguientePartidoVuelta.primerEquipoId = ganadorId
                                                         }
 
                                                         db.partidoCopaDao()
                                                             .insertPartidoCopa(siguientePartidoIda)
-                                                        db.partidoCopaDao()
-                                                            .insertPartidoCopa(siguientePartidoVuelta)
+                                                        if (siguientePartidoVuelta != null)
+                                                            db.partidoCopaDao()
+                                                                .insertPartidoCopa(siguientePartidoVuelta)
                                                     }
                                                 }
                                             }
