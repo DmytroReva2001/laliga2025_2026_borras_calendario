@@ -176,7 +176,7 @@ fun PartidoCopaCardResponsive(
                                 ).show()
                             }
 
-                            // No permitir terminar
+                            // No permitir empate en la Final
                             partido.ronda.contains("| Final", ignoreCase = true) &&
                                     golesLocalUI == golesVisitanteUI -> {
                                 Toast.makeText(
@@ -185,7 +185,6 @@ fun PartidoCopaCardResponsive(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
-
 
                             // Correcto
                             else -> {
