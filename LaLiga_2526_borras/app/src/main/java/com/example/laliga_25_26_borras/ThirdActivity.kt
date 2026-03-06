@@ -372,11 +372,35 @@ fun ThirdActivityContent(
                                                     }
                                                     else if (siguientePartido != null && siguientePartido.ronda.contains("Vuelta"))
                                                     {
-                                                        db.partidoCopaDao().updateJugado(siguientePartido.id,false)
-                                                        // Establecer siguiente partido
-                                                        siguienteId = siguientePartido.siguientePartidoId
+                                                        val idPartidoIdaAnterior = siguientePartido.id - 1
+                                                        val partidoIdaAnterior = db.partidoCopaDao().getPartidoById(idPartidoIdaAnterior)
 
-                                                        siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
+                                                        if (partidoIdaAnterior?.primerEquipoId == equipoId || partidoIdaAnterior?.segundoEquipoId == equipoId)
+                                                        {
+                                                            db.partidoCopaDao().updateJugado(siguientePartido.id,false)
+                                                            // Establecer siguiente partido
+                                                            siguienteId = siguientePartido.siguientePartidoId
+
+                                                            siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
+                                                        }
+                                                        else
+                                                        {
+                                                            // Modificar
+                                                            if (siguientePartido.primerEquipoId == equipoId)
+                                                                siguientePartido.primerEquipoId = 0
+
+                                                            if (siguientePartido.segundoEquipoId == equipoId)
+                                                                siguientePartido.segundoEquipoId = 0
+
+                                                            // Actualzar datos
+                                                            db.partidoCopaDao().insertPartidoCopa(siguientePartido) // RESET
+                                                            db.partidoCopaDao().updateJugado(siguientePartido.id,false)
+
+                                                            // Establecer siguiente partido
+                                                            siguienteId = siguientePartido.siguientePartidoId
+
+                                                            siguienteId = extraerIdPartidoSupercopa(siguientePartido, db, equipoId, siguienteId)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -462,11 +486,13 @@ fun ThirdActivityContent(
                                             }
                                             else if (!partidoModificado.jugado)
                                             {
-                                                Toast.makeText(
-                                                    context,
-                                                    "Partido de ida no ha sido disputado aún.",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                withContext(Dispatchers.Main) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Partido de ida no ha sido disputado aún.",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
                                             }
                                         }
                                         else if (partidoModificado?.ronda?.contains("Ida") == true) {
