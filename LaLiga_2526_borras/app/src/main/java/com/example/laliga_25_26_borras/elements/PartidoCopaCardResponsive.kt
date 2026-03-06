@@ -34,6 +34,7 @@ fun PartidoCopaCardResponsive(
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
     var equipoVisitante by remember { mutableStateOf<Equipo?>(null) }
+    var partidoEliminatoria by remember { mutableStateOf<PartidoCopa?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(partido) {
@@ -44,6 +45,15 @@ fun PartidoCopaCardResponsive(
                 equipoLocal = local
                 equipoVisitante = visitante
                 editEnabled = !partido.jugado
+
+                if (partido.ronda.contains("| Ida", ignoreCase = true))
+                {
+                    partidoEliminatoria = db.partidoCopaDao().getPartidoById(partido.id+1)
+                }
+                else if (partido.ronda.contains("| Vuelta", ignoreCase = true))
+                {
+                    partidoEliminatoria = db.partidoCopaDao().getPartidoById(partido.id-1)
+                }
             }
         }
     }
@@ -134,9 +144,40 @@ fun PartidoCopaCardResponsive(
                 onClick = {
                     if (editEnabled) {
                         when {
+
+                            // 1️⃣ Equipos no definidos
                             !equipoLocal.estaDefinido() || !equipoVisitante.estaDefinido() -> {
-                                Toast.makeText(context, "No es posible finalizar partido sin equipos definidos", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    "No es posible finalizar partido sin equipos definidos",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
+
+                            // 2️⃣ No permitir empate en Final
+                            partido.ronda.contains("| Final", ignoreCase = true) &&
+                                    golesLocalUI == golesVisitanteUI -> {
+                                Toast.makeText(
+                                    context,
+                                    "La Final no puede terminar en empate.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+
+                            // 3️⃣ No permitir empate en eliminatoria ida/vuelta
+                            partidoEliminatoria != null &&
+                                    partidoEliminatoria!!.jugado &&
+                                    partido.golesPrimerEquipo + partidoEliminatoria!!.golesSegundoEquipo ==
+                                    partido.golesSegundoEquipo + partidoEliminatoria!!.golesPrimerEquipo -> {
+                                Toast.makeText(
+                                    context,
+                                    "La eliminatoria no puede terminar en empate.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+
+
+                            // 3️⃣ Correcto
                             else -> {
                                 onFinalizar(golesLocalUI, golesVisitanteUI, false)
                                 editEnabled = false
