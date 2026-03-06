@@ -167,8 +167,8 @@ fun PartidoCopaCardResponsive(
                             // 3️⃣ No permitir empate en eliminatoria ida/vuelta
                             partidoEliminatoria != null &&
                                     partidoEliminatoria!!.jugado &&
-                                    partido.golesPrimerEquipo + partidoEliminatoria!!.golesSegundoEquipo ==
-                                    partido.golesSegundoEquipo + partidoEliminatoria!!.golesPrimerEquipo -> {
+                                    golesLocalUI + partidoEliminatoria!!.golesSegundoEquipo ==
+                                    golesVisitanteUI + partidoEliminatoria!!.golesPrimerEquipo -> {
                                 Toast.makeText(
                                     context,
                                     "La eliminatoria no puede terminar en empate.",
@@ -176,8 +176,18 @@ fun PartidoCopaCardResponsive(
                                 ).show()
                             }
 
+                            // No permitir terminar
+                            partido.ronda.contains("| Final", ignoreCase = true) &&
+                                    golesLocalUI == golesVisitanteUI -> {
+                                Toast.makeText(
+                                    context,
+                                    "La Final no puede terminar en empate.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
 
-                            // 3️⃣ Correcto
+
+                            // Correcto
                             else -> {
                                 onFinalizar(golesLocalUI, golesVisitanteUI, false)
                                 editEnabled = false
