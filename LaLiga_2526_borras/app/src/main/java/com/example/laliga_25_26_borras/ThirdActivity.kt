@@ -2,6 +2,7 @@ package com.example.laliga_25_26_borras
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -339,12 +340,6 @@ fun ThirdActivityContent(
                                 partido = partido,
                                 onFinalizar = { golesLocalUI, golesVisitanteUI, modificar ->
                                     coroutineScope.launch(Dispatchers.IO) {
-                                        val ganadorId = when {
-                                            golesLocalUI > golesVisitanteUI -> partido.primerEquipoId
-                                            golesVisitanteUI > golesLocalUI -> partido.segundoEquipoId
-                                            else -> null // empate (opcional: gestionar penales)
-                                        }
-
                                         if (modificar) {
                                             db.partidoCopaDao().updateJugado(partido.id, false)
 
@@ -388,16 +383,76 @@ fun ThirdActivityContent(
 
                                         val partidoModificado = db.partidoCopaDao().getPartidoById(partido.id)
 
-                                        // Actualizar siguiente partido si hay ganador
-                                        if (!modificar && ganadorId != null && partidoModificado?.siguientePartidoId != null && partidoModificado.jugado) {
-                                            val siguientePartido = db.partidoCopaDao().getPartidoById(partidoModificado.siguientePartidoId!!)
-                                            if (siguientePartido != null) {
-                                                if (partidoModificado.posicionEnSiguientePartido == 1) {
-                                                    siguientePartido.primerEquipoId = ganadorId
+                                        // 🔥 Solo calcular agregado si es partido de VUELTA
+                                        if (partidoModificado?.ronda?.contains("Vuelta") == true) {
+
+                                            // Buscar partido de IDA con los mismos equipos
+                                            val partidoIda = db.partidoCopaDao().getPartidoByEquipos(
+                                                ronda = partidoModificado.ronda.replace("Vuelta", "Ida"),
+                                                primerEquipoId = partidoModificado.segundoEquipoId,
+                                                segundoEquipoId = partidoModificado.primerEquipoId
+                                            )
+
+                                            if (partidoIda?.jugado ?: false) {
+                                                // 🔥 SUMA DE GOLES
+                                                val totalEquipo1 =
+                                                    partidoIda.golesPrimerEquipo + golesVisitanteUI
+
+                                                val totalEquipo2 =
+                                                    partidoIda.golesSegundoEquipo + golesLocalUI
+
+                                                var ganadorId: Int? = null
+
+                                                if (totalEquipo1 > totalEquipo2) {
+                                                    ganadorId = partidoIda.primerEquipoId
+                                                } else if (totalEquipo2 > totalEquipo1) {
+                                                    ganadorId = partidoIda.segundoEquipoId
                                                 } else {
-                                                    siguientePartido.segundoEquipoId = ganadorId
+                                                    withContext(Dispatchers.Main) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Empate global $totalEquipo1:$totalEquipo2. Actualice marcador tras penaltis.",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                    }
+                                                    // Restablecer el botón
+                                                    db.partidoCopaDao().updateJugado(partidoModificado.id, false)
+
+                                                    // No hay ganador
+                                                    ganadorId = null
                                                 }
-                                                db.partidoCopaDao().insertPartidoCopa(siguientePartido) // REPLACE
+
+                                                // 🔁 REASIGNAR SOLO SI HAY SIGUIENTE PARTIDO
+                                                if (!modificar &&
+                                                    ganadorId != null &&
+                                                    partidoModificado.siguientePartidoId != null &&
+                                                    partidoModificado.jugado
+                                                ) {
+
+                                                    val siguientePartido =
+                                                        db.partidoCopaDao()
+                                                            .getPartidoById(partidoModificado.siguientePartidoId!!)
+
+                                                    if (siguientePartido != null) {
+
+                                                        if (partidoModificado.posicionEnSiguientePartido == 1) {
+                                                            siguientePartido.primerEquipoId = ganadorId
+                                                        } else {
+                                                            siguientePartido.segundoEquipoId = ganadorId
+                                                        }
+
+                                                        db.partidoCopaDao()
+                                                            .insertPartidoCopa(siguientePartido)
+                                                    }
+                                                }
+                                            }
+                                            else if (!partidoModificado.jugado)
+                                            {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Partido de ida no ha sido disputado aún.",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
                                             }
                                         }
 
