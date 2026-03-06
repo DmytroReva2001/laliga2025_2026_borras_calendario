@@ -665,7 +665,6 @@ private suspend fun revisarPartidosSupercopa(
                 db.partidoCopaDao().insertPartidoCopa(final)
             }
         }
-
         return
     }
 
