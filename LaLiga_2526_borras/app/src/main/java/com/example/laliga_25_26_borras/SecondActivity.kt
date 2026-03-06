@@ -275,7 +275,18 @@ fun SecondActivityContent() {
                                 R.drawable.defaultteam,
                                 R.drawable.defaultteam2,
                                 R.drawable.defaultteam3,
-                                R.drawable.defaultteam4
+                                R.drawable.defaultteam4,
+                                R.drawable.defaultteam5,
+                                R.drawable.defaultteam6,
+                                R.drawable.defaultteam7,
+                                R.drawable.defaultteam8,
+                                R.drawable.defaultteam9,
+                                R.drawable.defaultteam10,
+                                R.drawable.defaultteam11,
+                                R.drawable.defaultteam12,
+                                R.drawable.defaultteam13,
+                                R.drawable.defaultteam14,
+                                R.drawable.defaultteam15
                             )
 
                             var botCreado = false
@@ -285,7 +296,7 @@ fun SecondActivityContent() {
                             if (equiposLista.size % 2 != 0) {
                                 equiposLista.add(
                                     Equipo(
-                                        nombre = "Bot",
+                                        nombre = "Bot 1",
                                         logo = botLogos[botIndex]
                                     )
                                 )
@@ -302,7 +313,7 @@ fun SecondActivityContent() {
                                 }
                                 equiposLista.add(
                                     Equipo(
-                                        nombre = "Bot",
+                                        nombre = "Bot ${botIndex + 1}",
                                         logo = logo
                                     )
                                 )
@@ -314,13 +325,15 @@ fun SecondActivityContent() {
                                 val totalDeseado = siguientePotenciaDe2(equiposLista.size)
 
                                 while (equiposLista.size < totalDeseado) {
+                                    val logo = botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
                                     equiposLista.add(
                                         Equipo(
-                                            nombre = "Bot",
-                                            logo = R.drawable.defaultteam5,
+                                            nombre = "Bot ${botIndex + 1}",
+                                            logo = logo,
                                             esEquipoLiga = false
                                         )
                                     )
+                                    botIndex++
                                 }
                             }
                             coroutineScope.launch(Dispatchers.IO) {
