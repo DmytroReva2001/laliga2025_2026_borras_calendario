@@ -588,7 +588,7 @@ fun ThirdActivityContent(
                                                 }
 
                                                 if (vuelta != null) {
-                                                    vuelta.primerEquipoId = equiposFinal[i]
+                                                    vuelta.segundoEquipoId = equiposFinal[i]
                                                     db.partidoCopaDao().insertPartidoCopa(vuelta)
                                                 }
                                             }
