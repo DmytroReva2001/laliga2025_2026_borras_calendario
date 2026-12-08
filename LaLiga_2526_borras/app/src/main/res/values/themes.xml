@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.LaLiga_2526_borras"
+
+    <style name="Base.Theme.LaLiga_borras"
         parent="android:Theme.Material.NoActionBar">
 
         <!-- Colores principales -->
@@ -16,13 +17,12 @@
         <item name="android:statusBarColor">@color/app_system_bars</item>
         <item name="android:navigationBarColor">@color/app_system_bars</item>
 
-        <!-- Iconos claros en las barras -->
+        <!-- Iconos claros en la barra de estado -->
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
 
-        <!-- Splash Screen (Android 12+) -->
-        <item name="android:windowSplashScreenBackground">@color/app_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/logo</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/app_background</item>
     </style>
+
+    <style name="Theme.LaLiga_borras"
+        parent="Base.Theme.LaLiga_borras" />
+
 </resources>
