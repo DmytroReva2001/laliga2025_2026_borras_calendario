@@ -1,4 +1,3 @@
-
 package com.example.laliga_borras
 
 import android.content.Intent
@@ -24,6 +23,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
@@ -296,13 +302,63 @@ class MainActivity : ComponentActivity() {
             // IMAGEN DE FONDO
             // ==================================
 
+            val fondo = painterResource(R.drawable.mainmenu)
+
+            // Capa inferior: cubre toda la pantalla.
             Image(
-                painter = painterResource(
-                    id = R.drawable.mainmenu
-                ),
+                painter = fondo,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(60.dp),
+                contentScale = ContentScale.Crop
+            )
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(colors.background.copy(alpha = 0.90f))
+            )
+
+            // Capa superior: conserva la imagen completa.
+            Image(
+                painter = fondo,
+                contentDescription = null,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                    .drawWithContent {
+                        drawContent()
+
+                        val original = fondo.intrinsicSize
+                        if (original.width.isFinite() &&
+                            original.height.isFinite() &&
+                            original.width > 0f && original.height > 0f &&
+                            size.width > 0f && size.height > 0f
+                        ) {
+                            val escala = minOf(
+                                size.width / original.width,
+                                size.height / original.height
+                            )
+                            val altoImagen = original.height * escala
+                            val inicio = (size.height - altoImagen) / 2f
+
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.15f to Color.Black,
+                                    0.85f to Color.Black,
+                                    1f to Color.Transparent,
+                                    startY = inicio,
+                                    endY = inicio + altoImagen
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                    },
+                contentScale = ContentScale.Fit,
                 alignment = Alignment.Center
             )
 
