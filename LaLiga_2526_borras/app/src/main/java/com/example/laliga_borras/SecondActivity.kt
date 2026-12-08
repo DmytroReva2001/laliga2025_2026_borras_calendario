@@ -36,7 +36,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.core.content.ContextCompat
+import com.example.laliga_borras.ui.theme.LigaTheme
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -57,8 +70,15 @@ import com.example.laliga_borras.bd.PartidoCopaDao
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val transparent = ContextCompat.getColor(this, R.color.app_system_bars)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(transparent),
+            navigationBarStyle = SystemBarStyle.dark(transparent)
+        )
         setContent {
-            SecondActivityContent()
+            LigaTheme {
+                SecondActivityContent()
+            }
         }
     }
 }
@@ -68,7 +88,7 @@ fun SecondActivityContent() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // ✅ SOLUCIÓN: NO rememberSaveable
+    val colors = MaterialTheme.colorScheme
     val equiposLista = rememberSaveable(
         saver = listSaver(
             save = { list ->
@@ -102,27 +122,38 @@ fun SecondActivityContent() {
 
     val copaDelReyChecked = rememberSaveable { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Image(
             painter = painterResource(id = R.drawable.laliga),
-            contentDescription = "Fondo LaLiga",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.Center)
+                .fillMaxWidth(0.85f).fillMaxHeight(0.75f),
+            contentScale = ContentScale.Fit,
+            alpha = 0.23f
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp),
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = "Crear liga",
-                fontSize = 35.sp,
-                color = Color.Black,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.onBackground,
                 modifier = Modifier
-                    .padding(top = 32.dp)
+                    .padding(top = 8.dp, bottom = 4.dp)
                     .align(Alignment.CenterHorizontally)
+            )
+
+            Text(
+                text = "Configura los equipos de tu temporada",
+                color = colors.onSurfaceVariant,
+                fontSize = 14.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)
             )
 
             LazyColumn(
@@ -137,13 +168,13 @@ fun SecondActivityContent() {
                             dialogState.value = true
                             editingEquipoIndex.value = null
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0066CC),
-                            contentColor = Color.White
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary
                         )
                     ) {
-                        Text("Añadir Equipo")
+                        Text("+ Añadir equipo")
                     }
                 }
 
@@ -153,7 +184,9 @@ fun SecondActivityContent() {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(140.dp)
+                            .height(140.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.surface, contentColor = colors.onSurface),
+                        border = BorderStroke(1.dp, colors.outline)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Row(
@@ -175,7 +208,7 @@ fun SecondActivityContent() {
                                     fontSize = 18.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).padding(end = 44.dp, bottom = 28.dp)
                                 )
                             }
 
@@ -188,8 +221,8 @@ fun SecondActivityContent() {
                                     .align(Alignment.BottomEnd)
                                     .padding(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFFFA500),
-                                    contentColor = Color.White
+                                    containerColor = colors.secondary,
+                                    contentColor = colors.onSecondary
                                 )
                             ) {
                                 Text("Editar")
@@ -203,7 +236,8 @@ fun SecondActivityContent() {
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.bin),
-                                    contentDescription = "Eliminar"
+                                    contentDescription = "Eliminar",
+                                    tint = colors.error
                                 )
                             }
                         }
@@ -211,11 +245,11 @@ fun SecondActivityContent() {
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                color = colors.surface,
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.outline)
             ) {
 
                 Row(
@@ -225,32 +259,35 @@ fun SecondActivityContent() {
                         checked = copaDelReyChecked.value,
                         onCheckedChange = { copaDelReyChecked.value = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = Color(0xFF0066CC)
+                            checkedColor = colors.primary,
+                            uncheckedColor = colors.outline,
+                            checkmarkColor = colors.onPrimary
                         )
                     )
-                    Text(
-                        text = "\uD83C\uDFC6 Copa del Rey | Supercopa de España",
-                        fontSize = 16.sp
-                    )
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+                        Text("Competiciones adicionales", color = colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                        Text("Copa del Rey y Supercopa", color = colors.onSurfaceVariant, fontSize = 13.sp)
+                    }
                 }
             }
 
             Row(
                 modifier = Modifier
-                    .padding(bottom = 80.dp)
+                    .padding(bottom = 8.dp)
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
-                Button(
+                OutlinedButton(
                     onClick = {
                         val intent = Intent(context, MainActivity::class.java)
                         context.startActivity(intent)
                         if (context is Activity) context.finish()
                     },
-                    modifier = Modifier.width(160.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        contentColor = Color.White
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    border = BorderStroke(1.dp, colors.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary
                     )
                 ) {
                     Text("Volver")
@@ -361,10 +398,10 @@ fun SecondActivityContent() {
                             }
                         }
                     },
-                    modifier = Modifier.width(160.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF0066CC),
-                        contentColor = Color.White
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
                     )
                 ) {
                     Text("Crear calendario")
@@ -394,16 +431,22 @@ fun SecondActivityContent() {
     if (confirmDeleteState.value.first) {
         AlertDialog(
             onDismissRequest = { confirmDeleteState.value = false to null },
+            containerColor = colors.surface,
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurfaceVariant,
             title = { Text("Confirmar eliminación") },
             text = { Text("¿Estás seguro de eliminar este equipo?") },
             confirmButton = {
-                Button(onClick = {
-                    confirmDeleteState.value.second?.let { equiposLista.removeAt(it) }
-                    confirmDeleteState.value = false to null
-                }) { Text("Aceptar") }
+                Button(
+                    onClick = {
+                        confirmDeleteState.value.second?.let { equiposLista.removeAt(it) }
+                        confirmDeleteState.value = false to null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+                ) { Text("Eliminar") }
             },
             dismissButton = {
-                Button(onClick = { confirmDeleteState.value = false to null }) { Text("Cancelar") }
+                OutlinedButton(onClick = { confirmDeleteState.value = false to null }) { Text("Cancelar") }
             }
         )
     }

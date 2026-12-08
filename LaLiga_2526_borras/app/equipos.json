@@ -1,0 +1,152 @@
+{
+  "principales": [
+    {
+      "nombre": "Sevilla FC",
+      "logo": "sevilla"
+    },
+    {
+      "nombre": "Athletic Club",
+      "logo": "atbilbao"
+    },
+    {
+      "nombre": "FC Barcelona",
+      "logo": "barca"
+    },
+    {
+      "nombre": "RCD Espanyol",
+      "logo": "espanyol"
+    },
+    {
+      "nombre": "Real Madrid",
+      "logo": "rmadrid"
+    },
+    {
+      "nombre": "Atlético de Madrid",
+      "logo": "atmadrid"
+    },
+    {
+      "nombre": "Deportivo de La Coruña",
+      "logo": "rcdeportivo"
+    },
+    {
+      "nombre": "Real Betis",
+      "logo": "betis"
+    },
+    {
+      "nombre": "Levante UD",
+      "logo": "levante"
+    },
+    {
+      "nombre": "Real Sociedad",
+      "logo": "rsociedad"
+    },
+    {
+      "nombre": "Racing de Santander",
+      "logo": "racing"
+    },
+    {
+      "nombre": "Valencia CF",
+      "logo": "valencia"
+    },
+    {
+      "nombre": "CA Osasuna",
+      "logo": "osasuna"
+    },
+    {
+      "nombre": "Deportivo Alavés",
+      "logo": "alaves"
+    },
+    {
+      "nombre": "Elche CF",
+      "logo": "elche"
+    },
+    {
+      "nombre": "Villarreal CF",
+      "logo": "villareal"
+    },
+    {
+      "nombre": "RC Celta",
+      "logo": "celta"
+    },
+    {
+      "nombre": "Rayo Vallecano",
+      "logo": "rayo"
+    },
+    {
+      "nombre": "Getafe CF",
+      "logo": "getafe"
+    },
+    {
+      "nombre": "Málaga CF",
+      "logo": "malaga"
+    }
+  ],
+  "extra": [
+    {
+      "nombre": "RCD Mallorca",
+      "logo": "mallorca"
+    },
+    {
+      "nombre": "Real Oviedo",
+      "logo": "oviedo"
+    },
+    {
+      "nombre": "Girona FC",
+      "logo": "girona"
+    },
+    {
+      "nombre": "Granada CF",
+      "logo": "granada"
+    },
+    {
+      "nombre": "Real Zaragoza",
+      "logo": "zaragoza"
+    },
+    {
+      "nombre": "Real Valladolid",
+      "logo": "valladolid"
+    },
+    {
+      "nombre": "UD Las Palmas",
+      "logo": "laspalmas"
+    },
+    {
+      "nombre": "Recreativo de Huelva",
+      "logo": "recreativodehuelva"
+    },
+    {
+      "nombre": "Córdoba CF",
+      "logo": "cordoba"
+    },
+    {
+      "nombre": "Cádiz CF",
+      "logo": "cadiz"
+    }
+  ],
+  "bonus": [
+    {
+      "nombre": "Boca Juniors",
+      "logo": "boca"
+    },
+    {
+      "nombre": "River Plate",
+      "logo": "river"
+    },
+    {
+      "nombre": "Corinthians",
+      "logo": "corinthians"
+    },
+    {
+      "nombre": "Santos FC",
+      "logo": "santos"
+    },
+    {
+      "nombre": "Tartessos",
+      "logo": "tartessos"
+    },
+    {
+      "nombre": "Valdesleal",
+      "logo": "valdesleal"
+    }
+  ]
+}
