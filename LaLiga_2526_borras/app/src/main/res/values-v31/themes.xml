@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.LaLiga_borras"
+        parent="Base.V27.Theme.LaLiga_borras">
+
+        <!-- Splash Screen -->
+        <item name="android:windowSplashScreenBackground">@color/app_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/app_background</item>
+
+    </style>
+
+</resources>

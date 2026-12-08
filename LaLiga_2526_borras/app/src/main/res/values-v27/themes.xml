@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Base.V27.Theme.LaLiga_borras"
+        parent="Base.Theme.LaLiga_borras">
+
+        <!-- Iconos claros en la barra de navegación -->
+        <item name="android:windowLightNavigationBar">false</item>
+
+    </style>
+
+    <style name="Theme.LaLiga_borras"
+        parent="Base.V27.Theme.LaLiga_borras" />
+
+</resources>
