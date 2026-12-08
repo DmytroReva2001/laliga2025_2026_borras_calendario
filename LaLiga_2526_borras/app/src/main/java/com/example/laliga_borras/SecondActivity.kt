@@ -66,6 +66,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import com.example.laliga_borras.bd.PartidoCopa
 import com.example.laliga_borras.bd.PartidoCopaDao
+import com.example.laliga_borras.elements.EquipoCard
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -179,69 +180,21 @@ fun SecondActivityContent() {
                 }
 
                 items(equiposLista.size) { index ->
+
                     val equipo = equiposLista[index]
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp),
-                        colors = CardDefaults.cardColors(containerColor = colors.surface, contentColor = colors.onSurface),
-                        border = BorderStroke(1.dp, colors.outline)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Image(
-                                    painter = painterResource(id = equipo.logo),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(80.dp)
-                                )
+                    EquipoCard(
+                        equipo = equipo,
 
-                                Spacer(modifier = Modifier.width(12.dp))
+                        onEditar = {
+                            dialogState.value = true
+                            editingEquipoIndex.value = index
+                        },
 
-                                Text(
-                                    text = equipo.nombre,
-                                    fontSize = 18.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f).padding(end = 44.dp, bottom = 28.dp)
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    dialogState.value = true
-                                    editingEquipoIndex.value = index
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.secondary,
-                                    contentColor = colors.onSecondary
-                                )
-                            ) {
-                                Text("Editar")
-                            }
-
-                            IconButton(
-                                onClick = { confirmDeleteState.value = true to index },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(12.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.bin),
-                                    contentDescription = "Eliminar",
-                                    tint = colors.error
-                                )
-                            }
+                        onEliminar = {
+                            confirmDeleteState.value = true to index
                         }
-                    }
+                    )
                 }
             }
 

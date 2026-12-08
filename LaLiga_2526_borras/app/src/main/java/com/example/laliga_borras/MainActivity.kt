@@ -10,9 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -30,7 +33,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -366,48 +368,28 @@ class MainActivity : ComponentActivity() {
             // BOTÓN RESTAURAR
             // ==================================
 
-            Box(
+            FilledIconButton(
+                onClick = onBorrarBD,
+                enabled = !isResetting,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .displayCutoutPadding()
-                    .padding(
-                        top = 16.dp,
-                        end = 20.dp
-                    )
+                    .padding(top = 16.dp, end = 20.dp)
                     .zIndex(10f)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isResetting) {
-                            disabledColor
-                        } else {
-                            colors.surface
-                        }
-                    )
-                    .clickable(
-                        enabled = !isResetting,
-                        onClick = onBorrarBD
-                    )
-                    .padding(12.dp),
-
-                contentAlignment = Alignment.Center
+                    .size(48.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = colors.surface,
+                    contentColor = colors.onSurface,
+                    disabledContainerColor = disabledColor,
+                    disabledContentColor = disabledTextColor
+                )
             ) {
-
-                Image(
-                    painter = painterResource(
-                        id = R.drawable.reset
-                    ),
-                    contentDescription = "Restaurar App",
-                    modifier = Modifier.fillMaxSize(),
-
-                    colorFilter = ColorFilter.tint(
-                        if (isResetting) {
-                            disabledTextColor
-                        } else {
-                            colors.onSurface
-                        }
-                    )
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = "Restablecer aplicación",
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
