@@ -1,31 +1,41 @@
+
 package com.example.laliga_25_26_borras
 
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.lifecycleScope
+import androidx.core.content.ContextCompat
 import com.example.laliga_25_26_borras.bd.LigaDatabase
+import com.example.laliga_25_26_borras.ui.theme.LigaTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,76 +43,229 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     private lateinit var db: LigaDatabase
-    private var showConfirmDialog by mutableStateOf(false) // estado para mostrar el diálogo
+
+    private var showConfirmDialog by mutableStateOf(false)
+    private var isResetting by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Color de las barras del sistema desde colors.xml
+        val systemBarsColor = ContextCompat.getColor(
+            this,
+            R.color.app_system_bars
+        )
+
+        // Pantalla completa
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(
+                systemBarsColor
+            ),
+            navigationBarStyle = SystemBarStyle.dark(
+                systemBarsColor
+            )
+        )
+
         db = LigaDatabase.getDatabase(this)
 
         setContent {
-            FondoConImagenYBotones(
-                onNuevaTemporada = { empezarTemporada() },
-                onContinuarTemporada = { continuarTemporada() },
-                onBorrarBD = { showConfirmDialog = true }
-            )
 
-            // Diálogo de confirmación
-            if (showConfirmDialog) {
-                ConfirmarBorradoDialog(
-                    onConfirm = {
-                        borrarBaseDeDatos()
-                        showConfirmDialog = false
+            LigaTheme {
+
+                FondoConImagenYBotones(
+                    onNuevaTemporada = {
+                        empezarTemporada()
                     },
-                    onCancel = { showConfirmDialog = false }
+                    onContinuarTemporada = {
+                        continuarTemporada()
+                    },
+                    onBorrarBD = {
+                        showConfirmDialog = true
+                    }
                 )
+
+                // Diálogo de confirmación
+                if (showConfirmDialog) {
+
+                    ConfirmarBorradoDialog(
+                        onConfirm = {
+                            showConfirmDialog = false
+                            borrarBaseDeDatos()
+                        },
+                        onCancel = {
+                            showConfirmDialog = false
+                        }
+                    )
+                }
             }
         }
     }
 
+    // ==========================================
+    // NUEVA TEMPORADA
+    // ==========================================
+
     private fun empezarTemporada() {
-        val intent = Intent(this, SecondActivity::class.java)
+
+        if (isResetting) return
+
+        val intent = Intent(
+            this,
+            SecondActivity::class.java
+        )
+
         startActivity(intent)
         finish()
     }
 
+    // ==========================================
+    // CONTINUAR TEMPORADA
+    // ==========================================
+
     private fun continuarTemporada() {
+
+        if (isResetting) return
+
         lifecycleScope.launch {
-            val partidos = withContext(Dispatchers.IO) { db.partidoDao().getAllPartidos() }
+
+            val partidos = withContext(Dispatchers.IO) {
+                db.partidoDao().getAllPartidos()
+            }
+
+            if (isResetting) return@launch
+
             if (partidos.isEmpty()) {
-                Toast.makeText(this@MainActivity, "No hay partidas guardadas", Toast.LENGTH_SHORT)
-                    .show()
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "No hay partidas guardadas",
+                    Toast.LENGTH_SHORT
+                ).show()
+
             } else {
-                val intent = Intent(this@MainActivity, ThirdActivity::class.java)
+
+                val intent = Intent(
+                    this@MainActivity,
+                    ThirdActivity::class.java
+                )
+
                 startActivity(intent)
                 finish()
             }
         }
     }
 
+    // ==========================================
+    // RESTABLECER BASE DE DATOS
+    // ==========================================
+
     private fun borrarBaseDeDatos() {
-        this.deleteDatabase("liga_database")
-        Toast.makeText(this, "Aplicación restablecida", Toast.LENGTH_SHORT).show()
+
+        if (isResetting) return
+
+        isResetting = true
+
+        lifecycleScope.launch {
+
+            try {
+
+                withContext(Dispatchers.IO) {
+                    db.clearAllTables()
+                }
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Aplicación restablecida",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Error al restablecer la aplicación",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } finally {
+
+                isResetting = false
+            }
+        }
     }
 
+    // ==========================================
+    // DIÁLOGO DE CONFIRMACIÓN
+    // ==========================================
+
     @Composable
-    fun ConfirmarBorradoDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+    fun ConfirmarBorradoDialog(
+        onConfirm: () -> Unit,
+        onCancel: () -> Unit
+    ) {
+
+        val colors = MaterialTheme.colorScheme
+
         AlertDialog(
             onDismissRequest = onCancel,
-            title = { Text("Confirmar eliminación") },
-            text = { Text("¿Seguro que quieres restablecer la aplicación? Esta acción no se puede deshacer.") },
+
+            containerColor = colors.surface,
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurfaceVariant,
+
+            title = {
+                Text("Confirmar eliminación")
+            },
+
+            text = {
+                Text(
+                    "¿Seguro que quieres restablecer " +
+                            "la aplicación? Esta acción no se " +
+                            "puede deshacer."
+                )
+            },
+
             confirmButton = {
-                Button(onClick = onConfirm) {
+
+                Button(
+                    onClick = onConfirm,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError
+                    )
+                ) {
                     Text("Sí")
                 }
             },
+
             dismissButton = {
-                Button(onClick = onCancel) {
+
+                OutlinedButton(
+                    onClick = onCancel,
+
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = colors.outline
+                    ),
+
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary
+                    )
+                ) {
                     Text("No")
                 }
             }
         )
     }
+
+    // ==========================================
+    // DISEÑO DEL MENÚ PRINCIPAL
+    // ==========================================
 
     @Composable
     fun FondoConImagenYBotones(
@@ -110,83 +273,166 @@ class MainActivity : ComponentActivity() {
         onContinuarTemporada: () -> Unit,
         onBorrarBD: () -> Unit
     ) {
+
+        // Colores del tema global
+        val colors = MaterialTheme.colorScheme
+
+        // Colores personalizados desde colors.xml
+        val disabledColor = colorResource(
+            R.color.app_disabled
+        )
+
+        val disabledTextColor = colorResource(
+            R.color.app_disabled_text
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF003054))
+                .background(colors.background)
         ) {
-            // --- Botón restaurar esquina superior derecha ---
+
+            // ==================================
+            // IMAGEN DE FONDO
+            // ==================================
+
+            Image(
+                painter = painterResource(
+                    id = R.drawable.mainmenu
+                ),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center
+            )
+
+            // ==================================
+            // BOTÓN RESTAURAR
+            // ==================================
+
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 65.dp, end = 20.dp)
-                    .zIndex(10f), // asegura que esté al frente
-                contentAlignment = Alignment.TopEnd
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(Color.Yellow)
-                        .clickable { onBorrarBD() }
-                        .padding(8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.reset),
-                        contentDescription = "Restaurar App",
-                        modifier = Modifier.fillMaxSize()
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(
+                        top = 16.dp,
+                        end = 20.dp
                     )
-                }
-            }
+                    .zIndex(10f)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isResetting) {
+                            disabledColor
+                        } else {
+                            colors.surface
+                        }
+                    )
+                    .clickable(
+                        enabled = !isResetting,
+                        onClick = onBorrarBD
+                    )
+                    .padding(12.dp),
 
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                contentAlignment = Alignment.Center
             ) {
+
                 Image(
-                    painter = painterResource(id = R.drawable.mainmenu),
-                    contentDescription = "Fondo",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .padding(bottom = 150.dp),
-                    contentScale = ContentScale.FillWidth
+                    painter = painterResource(
+                        id = R.drawable.reset
+                    ),
+                    contentDescription = "Restaurar App",
+                    modifier = Modifier.fillMaxSize(),
+
+                    colorFilter = ColorFilter.tint(
+                        if (isResetting) {
+                            disabledTextColor
+                        } else {
+                            colors.onSurface
+                        }
+                    )
                 )
             }
 
-            // Botones abajo
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.BottomCenter
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 80.dp)
-                ) {
-                    Button(
-                        onClick = { onNuevaTemporada() },
-                        modifier = Modifier.width(300.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Red,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(text = "Nueva Temporada", fontSize = 16.sp)
-                    }
+            // ==================================
+            // BOTONES INFERIORES
+            // ==================================
 
-                    Button(
-                        onClick = { onContinuarTemporada() },
-                        modifier = Modifier.width(300.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFFA500),
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(text = "Continuar Temporada", fontSize = 16.sp)
-                    }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .safeDrawingPadding()
+                    .padding(
+                        start = 24.dp,
+                        end = 24.dp,
+                        bottom = 40.dp
+                    )
+                    .widthIn(max = 300.dp)
+                    .fillMaxWidth(),
+
+                horizontalAlignment =
+                    Alignment.CenterHorizontally,
+
+                verticalArrangement =
+                    Arrangement.spacedBy(12.dp)
+            ) {
+
+                // NUEVA TEMPORADA
+
+                Button(
+                    onClick = onNuevaTemporada,
+                    enabled = !isResetting,
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                        disabledContainerColor = disabledColor,
+                        disabledContentColor = disabledTextColor
+                    )
+                ) {
+
+                    Text(
+                        text = "Nueva Temporada",
+                        fontSize = 16.sp
+                    )
+                }
+
+                // CONTINUAR TEMPORADA
+
+                OutlinedButton(
+                    onClick = onContinuarTemporada,
+                    enabled = !isResetting,
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isResetting) {
+                            disabledColor
+                        } else {
+                            colors.outline
+                        }
+                    ),
+
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary,
+                        disabledContainerColor = disabledColor,
+                        disabledContentColor = disabledTextColor
+                    )
+                ) {
+
+                    Text(
+                        text = "Continuar Temporada",
+                        fontSize = 16.sp
+                    )
                 }
             }
         }

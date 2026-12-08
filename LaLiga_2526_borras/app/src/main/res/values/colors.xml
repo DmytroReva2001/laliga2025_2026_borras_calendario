@@ -7,4 +7,36 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- ================================== -->
+    <!-- PALETA GLOBAL DE LA APLICACIÓN     -->
+    <!-- ================================== -->
+
+    <!-- Colores principales -->
+    <color name="app_primary">#0075C4</color>
+    <color name="app_secondary">#142D40</color>
+    <color name="app_accent">#3989B8</color>
+
+    <!-- Fondos y superficies -->
+    <color name="app_background">#030810</color>
+    <color name="app_surface">#182330</color>
+
+    <!-- Textos e iconos -->
+    <color name="app_text_primary">#FFFFFF</color>
+    <color name="app_text_secondary">#B0BEC5</color>
+
+    <!-- Bordes -->
+    <color name="app_border">@color/app_accent</color>
+
+    <!-- Estados -->
+    <color name="app_error">#C62828</color>
+    <color name="app_success">#2E7D32</color>
+    <color name="app_warning">#FFA000</color>
+
+    <!-- Elementos desactivados -->
+    <color name="app_disabled">#263746</color>
+    <color name="app_disabled_text">#78909C</color>
+
+    <!-- Barras del sistema -->
+    <color name="app_system_bars">#00000000</color>
 </resources>
