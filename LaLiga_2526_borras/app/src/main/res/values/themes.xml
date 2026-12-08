@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Theme.LaLiga_2526_borras"
+        parent="android:Theme.Material.NoActionBar">
 
-    <style name="Theme.LaLiga_2526_borras" parent="android:Theme.Material.Light.NoActionBar" />
+        <!-- Colores principales -->
+        <item name="android:colorPrimary">@color/app_primary</item>
+        <item name="android:colorPrimaryDark">@color/app_background</item>
+        <item name="android:colorAccent">@color/app_accent</item>
+
+        <!-- Fondo de la aplicación -->
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:colorBackground">@color/app_background</item>
+
+        <!-- Barras del sistema -->
+        <item name="android:statusBarColor">@color/app_system_bars</item>
+        <item name="android:navigationBarColor">@color/app_system_bars</item>
+
+        <!-- Iconos claros en las barras -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+        <!-- Splash Screen (Android 12+) -->
+        <item name="android:windowSplashScreenBackground">@color/app_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/app_background</item>
+    </style>
 </resources>
