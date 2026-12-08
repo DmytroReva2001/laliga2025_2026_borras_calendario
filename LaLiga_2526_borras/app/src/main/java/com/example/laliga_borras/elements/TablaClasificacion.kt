@@ -1,9 +1,24 @@
 package com.example.laliga_borras.elements
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,27 +30,174 @@ import androidx.compose.ui.unit.sp
 import com.example.laliga_borras.EquipoClasificacion
 
 @Composable
-fun TablaClasificacion(tabla: List<EquipoClasificacion>, seleccionado: Int?, onSelect: (Int) -> Unit) {
+fun TablaClasificacion(
+    tabla: List<EquipoClasificacion>,
+    seleccionado: Int?,
+    onSelect: (Int) -> Unit
+) {
     val c = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(12.dp), color = c.surface, border = BorderStroke(1.dp, c.outline)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val ancho = maxWidth.coerceAtLeast(352.dp)
-            Column(Modifier.horizontalScroll(rememberScrollState()).width(ancho)) {
-                Row(Modifier.fillMaxWidth().background(c.secondary).padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("#", Modifier.width(22.dp), fontSize = 11.sp, textAlign = TextAlign.Center)
-                    Text("Equipo", Modifier.weight(3.5f), fontSize = 11.sp)
-                    listOf("PJ", "V", "E", "D", "GF", "GC", "DG", "PTS").forEach { Text(it, Modifier.weight(if (it == "PTS") 1.25f else 1f), fontSize = 10.sp, textAlign = TextAlign.Center, fontWeight = if (it == "PTS") FontWeight.Bold else FontWeight.Normal) }
-                }
-                tabla.forEachIndexed { index, e ->
-                    Row(Modifier.fillMaxWidth().background(if (e.id == seleccionado) c.secondary else c.surface).clickable { onSelect(e.id) }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${index + 1}", Modifier.width(22.dp), fontSize = 11.sp, textAlign = TextAlign.Center, color = c.onSurfaceVariant)
-                        Row(Modifier.weight(3.5f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            LogoClasificacion(e.logo, Modifier.size(23.dp))
-                            Text(e.nombre, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        listOf(e.PJ,e.V,e.E,e.D,e.GF,e.GC,e.DG,e.PTS).forEachIndexed { i, n -> Text(n.toString(), Modifier.weight(if (i == 7) 1.25f else 1f), fontSize = 11.sp, textAlign = TextAlign.Center, fontWeight = if (i == 7) FontWeight.Bold else FontWeight.Normal, color = if (i == 7) c.onSurface else c.onSurfaceVariant) }
+    val scrollState = rememberScrollState()
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = c.surface,
+        contentColor = c.onSurface,
+        border = BorderStroke(1.dp, c.outline)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            val ancho = this.maxWidth.coerceAtLeast(352.dp)
+
+            Column(
+                modifier = Modifier
+                    .horizontalScroll(scrollState)
+                    .width(ancho)
+            ) {
+
+                // Cabecera de la tabla
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(c.secondary)
+                        .padding(
+                            vertical = 10.dp,
+                            horizontal = 4.dp
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "#",
+                        modifier = Modifier.width(22.dp),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        color = c.onSecondary
+                    )
+
+                    Text(
+                        text = "Equipo",
+                        modifier = Modifier.weight(3.5f),
+                        fontSize = 11.sp,
+                        color = c.onSecondary
+                    )
+
+                    listOf(
+                        "PJ", "V", "E", "D",
+                        "GF", "GC", "DG", "PTS"
+                    ).forEach { columna ->
+
+                        val esPuntos = columna == "PTS"
+
+                        Text(
+                            text = columna,
+                            modifier = Modifier.weight(
+                                if (esPuntos) 1.25f else 1f
+                            ),
+                            fontSize = 10.sp,
+                            textAlign = TextAlign.Center,
+                            fontWeight = if (esPuntos)
+                                FontWeight.Bold
+                            else
+                                FontWeight.Normal,
+                            color = c.onSecondary
+                        )
                     }
-                    if (index != tabla.lastIndex) HorizontalDivider(color = c.outlineVariant)
+                }
+
+                // Filas de equipos
+                tabla.forEachIndexed { index, equipo ->
+
+                    val estaSeleccionado =
+                        equipo.id == seleccionado
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (estaSeleccionado)
+                                    c.secondary
+                                else
+                                    c.surface
+                            )
+                            .clickable {
+                                onSelect(equipo.id)
+                            }
+                            .heightIn(min = 44.dp)
+                            .padding(
+                                horizontal = 4.dp,
+                                vertical = 6.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        // Posición
+                        Text(
+                            text = "${index + 1}",
+                            modifier = Modifier.width(22.dp),
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                            color = c.onSurfaceVariant
+                        )
+
+                        // Escudo y nombre
+                        Row(
+                            modifier = Modifier.weight(3.5f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement =
+                                Arrangement.spacedBy(4.dp)
+                        ) {
+                            LogoClasificacion(
+                                equipo.logo,
+                                Modifier.size(23.dp)
+                            )
+
+                            Text(
+                                text = equipo.nombre,
+                                fontSize = 11.sp,
+                                color = c.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Estadísticas
+                        listOf(
+                            equipo.PJ,
+                            equipo.V,
+                            equipo.E,
+                            equipo.D,
+                            equipo.GF,
+                            equipo.GC,
+                            equipo.DG
+                        ).forEach { valor ->
+
+                            Text(
+                                text = valor.toString(),
+                                modifier = Modifier.weight(1f),
+                                fontSize = 11.sp,
+                                textAlign = TextAlign.Center,
+                                color = c.onSurfaceVariant
+                            )
+                        }
+
+                        // Puntos
+                        Text(
+                            text = equipo.PTS.toString(),
+                            modifier = Modifier.weight(1.25f),
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold,
+                            color = c.onSurface
+                        )
+                    }
+
+                    // Separador entre equipos
+                    if (index != tabla.lastIndex) {
+                        HorizontalDivider(
+                            color = c.outlineVariant
+                        )
+                    }
                 }
             }
         }
