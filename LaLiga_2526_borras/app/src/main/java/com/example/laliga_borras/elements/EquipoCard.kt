@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.laliga_borras.bd.Equipo
+import com.example.laliga_borras.data.logoResource
 
 @Composable
 fun EquipoCard(
@@ -51,7 +52,7 @@ fun EquipoCard(
             // ==========================
 
             Image(
-                painter = painterResource(id = equipo.logo),
+                painter = painterResource(id = logoResource(equipo.logo)),
                 contentDescription = "Escudo de ${equipo.nombre}",
                 modifier = Modifier.size(72.dp),
                 contentScale = ContentScale.Fit

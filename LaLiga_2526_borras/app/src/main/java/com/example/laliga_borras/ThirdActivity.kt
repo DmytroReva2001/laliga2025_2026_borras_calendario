@@ -721,37 +721,37 @@ private suspend fun revisarPartidosSupercopa(
         val local = tabla[p.equipoLocalId] ?: return@forEach
         val visitante = tabla[p.equipoVisitanteId] ?: return@forEach
 
-        local.PJ++
-        visitante.PJ++
+        local.partidosJugados++
+        visitante.partidosJugados++
 
-        local.GF += p.golesLocal
-        local.GC += p.golesVisitante
-        visitante.GF += p.golesVisitante
-        visitante.GC += p.golesLocal
+        local.golesFavor += p.golesLocal
+        local.golesContra += p.golesVisitante
+        visitante.golesFavor += p.golesVisitante
+        visitante.golesContra += p.golesLocal
 
-        local.DG = local.GF - local.GC
-        visitante.DG = visitante.GF - visitante.GC
+        local.diferenciaGoles = local.golesFavor - local.golesContra
+        visitante.diferenciaGoles = visitante.golesFavor - visitante.golesContra
 
         when {
             p.golesLocal > p.golesVisitante -> {
-                local.V++; local.PTS += 3
-                visitante.D++
+                local.victorias++; local.puntos += 3
+                visitante.derrotas++
             }
             p.golesLocal < p.golesVisitante -> {
-                visitante.V++; visitante.PTS += 3
-                local.D++
+                visitante.victorias++; visitante.puntos += 3
+                local.derrotas++
             }
             else -> {
-                local.E++; visitante.E++
-                local.PTS++; visitante.PTS++
+                local.empates++; visitante.empates++
+                local.puntos++; visitante.puntos++
             }
         }
     }
 
     val clasificacionOrdenada = tabla.values.sortedWith(
-        compareByDescending<EquipoClasificacion> { it.PTS }
-            .thenByDescending { it.DG }
-            .thenByDescending { it.GF }
+        compareByDescending<EquipoClasificacion> { it.puntos }
+            .thenByDescending { it.diferenciaGoles }
+            .thenByDescending { it.golesFavor }
     )
 
     // 3️⃣ Elegir líderes evitando duplicados en semis

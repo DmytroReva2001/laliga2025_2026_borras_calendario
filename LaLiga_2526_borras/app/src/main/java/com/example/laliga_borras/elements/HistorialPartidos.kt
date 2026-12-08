@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_borras.R
 import com.example.laliga_borras.bd.*
+import com.example.laliga_borras.data.logoResource
 
 @Composable
 fun IndicadorResultadoClasificacion(resultado: String) {
@@ -91,7 +92,10 @@ private fun FilaHistorial(local: Equipo?, visitante: Equipo?, gl: Int, gv: Int, 
 @Composable
 private fun EquipoHistorial(equipo: Equipo?, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        LogoClasificacion(equipo?.logo ?: R.drawable.undefinedteam, Modifier.size(32.dp))
+        LogoClasificacion(
+            logoResource(equipo?.logo ?: "undefinedteam"),
+            Modifier.size(32.dp)
+        )
         Text(equipo?.nombre ?: "Por definir", fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.laliga_borras.R
 import com.example.laliga_borras.bd.Equipo
 import androidx.compose.material.icons.filled.CheckCircle
+import com.example.laliga_borras.data.logoResource
 
 @Composable
 internal fun MarcadorPartido(
@@ -79,8 +80,8 @@ internal fun MarcadorPartido(
                 Column(Modifier.width(100.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (editable) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ControlGol(true, true, "Sumar gol local") { onLocal(local + 1) }
-                            ControlGol(true, true, "Sumar gol visitante") { onVisitante(visitante + 1) }
+                            ControlGol(sumar = true, habilitado = true, "Sumar gol local") { onLocal(local + 1) }
+                            ControlGol(sumar = true, habilitado = true, "Sumar gol visitante") { onVisitante(visitante + 1) }
                         }
                     }
                     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), color = colors.background) {
@@ -126,7 +127,20 @@ private fun ControlGol(sumar: Boolean, habilitado: Boolean, descripcion: String,
 internal fun EquipoMarcador(equipo: Equipo?, logoAlternativo: Int, nombreAlternativo: String, historial: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Surface(shape = RoundedCornerShape(10.dp), color = colorResource(R.color.white)) {
-            Image(painterResource(equipo?.logo ?: logoAlternativo), null, Modifier.size(56.dp).padding(5.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            Image(
+                painter = painterResource(
+                    if (equipo != null) {
+                        logoResource(equipo.logo)
+                    } else {
+                        logoAlternativo
+                    }
+                ),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(56.dp)
+                    .padding(5.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
         }
         Text(equipo?.nombre ?: nombreAlternativo, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         historial?.invoke()

@@ -29,6 +29,7 @@ import com.example.laliga_borras.ui.theme.LigaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import com.example.laliga_borras.data.logoResource
 
 class ClasificacionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +48,7 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     var datos by remember { mutableStateOf<DatosClasificacion?>(null) }
     var error by remember { mutableStateOf(false) }
-    var intento by remember { mutableStateOf(0) }
+    var intento by remember { mutableIntStateOf(0) }
     var competicion by rememberSaveable { mutableStateOf("LaLiga") }
     var equipoId by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(db, intento) {
@@ -99,7 +100,20 @@ fun ClasificacionScreen(db: LigaDatabase, onVolver: () -> Unit) {
                                     color = colors.onBackground
                                 )
                             }
-                            item { SelectorConLogo(d.liga.map { OpcionConLogo(it.id, it.nombre, it.logo) }, equipoId) { equipoId = it } }
+                            item {
+                                SelectorConLogo(
+                                    d.liga.map {
+                                        OpcionConLogo(
+                                            it.id,
+                                            it.nombre,
+                                            logoResource(it.logo)
+                                        )
+                                    },
+                                    equipoId
+                                ) {
+                                    equipoId = it
+                                }
+                            }
                             val historial = d.partidos.filter { it.equipoLocalId == equipoId || it.equipoVisitanteId == equipoId }.sortedBy { it.jornada }
                             if (historial.isEmpty()) item { Text("No hay partidos disponibles", color = colors.onSurfaceVariant) }
                             items(historial) { p -> HistorialLigaFila(p, d.liga, equipoId) }
@@ -131,11 +145,23 @@ private fun calcularTabla(equipos: List<Equipo>, partidos: List<Partido>): List<
     partidos.forEach { p ->
         val l = tabla[p.equipoLocalId] ?: return@forEach
         val v = tabla[p.equipoVisitanteId] ?: return@forEach
-        l.PJ++; v.PJ++; l.GF += p.golesLocal; l.GC += p.golesVisitante; v.GF += p.golesVisitante; v.GC += p.golesLocal
-        l.DG = l.GF - l.GC; v.DG = v.GF - v.GC
-        when { p.golesLocal > p.golesVisitante -> { l.V++; l.PTS += 3; v.D++ }; p.golesLocal < p.golesVisitante -> { v.V++; v.PTS += 3; l.D++ }; else -> { l.E++; v.E++; l.PTS++; v.PTS++ } }
+        l.partidosJugados++; v.partidosJugados++; l.golesFavor += p.golesLocal; l.golesContra += p.golesVisitante; v.golesFavor += p.golesVisitante; v.golesContra += p.golesLocal
+        l.diferenciaGoles = l.golesFavor - l.golesContra; v.diferenciaGoles = v.golesFavor - v.golesContra
+        when { p.golesLocal > p.golesVisitante -> { l.victorias++; l.puntos += 3; v.derrotas++ }; p.golesLocal < p.golesVisitante -> { v.victorias++; v.puntos += 3; l.derrotas++ }; else -> { l.empates++; v.empates++; l.puntos++; v.puntos++ } }
     }
-    return tabla.values.sortedWith(compareByDescending<EquipoClasificacion> { it.PTS }.thenByDescending { it.DG }.thenByDescending { it.GF })
+    return tabla.values.sortedWith(compareByDescending<EquipoClasificacion> { it.puntos }.thenByDescending { it.diferenciaGoles }.thenByDescending { it.golesFavor })
 }
 
-data class EquipoClasificacion(val id: Int, val nombre: String, val logo: Int, var PJ: Int = 0, var V: Int = 0, var E: Int = 0, var D: Int = 0, var GF: Int = 0, var GC: Int = 0, var DG: Int = 0, var PTS: Int = 0)
+data class EquipoClasificacion(
+    val id: Int,
+    val nombre: String,
+    val logo: String,
+    var partidosJugados: Int = 0,
+    var victorias: Int = 0,
+    var empates: Int = 0,
+    var derrotas: Int = 0,
+    var golesFavor: Int = 0,
+    var golesContra: Int = 0,
+    var diferenciaGoles: Int = 0,
+    var puntos: Int = 0
+)

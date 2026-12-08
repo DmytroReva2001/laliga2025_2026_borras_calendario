@@ -23,6 +23,7 @@ import com.example.laliga_borras.R
 import com.example.laliga_borras.bd.Equipo
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.laliga_borras.data.logoResource
 
 @Composable
 fun CampeonCompeticionCard(competicion: String, trofeo: Int, campeon: Equipo?, iniciada: Boolean, finalJugado: Boolean) {
@@ -50,7 +51,7 @@ fun CampeonCompeticionCard(competicion: String, trofeo: Int, campeon: Equipo?, i
                     Surface(Modifier.size(82.dp), shape = CircleShape, color = c.secondary, border = BorderStroke(1.dp, oro)) {
                         Box(contentAlignment = Alignment.Center) {
                             Surface(Modifier.size(68.dp), shape = CircleShape, color = colorResource(R.color.white)) {
-                                Image(painterResource(campeon.logo), campeon.nombre, Modifier.padding(7.dp), contentScale = ContentScale.Fit)
+                                Image(painterResource(logoResource(campeon.logo)), campeon.nombre, Modifier.padding(7.dp), contentScale = ContentScale.Fit)
                             }
                         }
                     }

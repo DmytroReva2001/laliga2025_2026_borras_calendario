@@ -98,7 +98,7 @@ fun SecondActivityContent() {
                 saved.map {
                     Equipo(
                         nombre = it[0] as String,
-                        logo = it[1] as Int,
+                        logo = it[1] as String,
                         puntos = it[2] as Int,
                         golesMarcados = it[3] as Int,
                         golesEncajados = it[4] as Int
@@ -253,21 +253,21 @@ fun SecondActivityContent() {
                             ).show()
                         } else {
                             val botLogos = listOf(
-                                R.drawable.defaultteam,
-                                R.drawable.defaultteam2,
-                                R.drawable.defaultteam3,
-                                R.drawable.defaultteam4,
-                                R.drawable.defaultteam5,
-                                R.drawable.defaultteam6,
-                                R.drawable.defaultteam7,
-                                R.drawable.defaultteam8,
-                                R.drawable.defaultteam9,
-                                R.drawable.defaultteam10,
-                                R.drawable.defaultteam11,
-                                R.drawable.defaultteam12,
-                                R.drawable.defaultteam13,
-                                R.drawable.defaultteam14,
-                                R.drawable.defaultteam15
+                                "defaultteam",
+                                "defaultteam2",
+                                "defaultteam3",
+                                "defaultteam4",
+                                "defaultteam5",
+                                "defaultteam6",
+                                "defaultteam7",
+                                "defaultteam8",
+                                "defaultteam9",
+                                "defaultteam10",
+                                "defaultteam11",
+                                "defaultteam12",
+                                "defaultteam13",
+                                "defaultteam14",
+                                "defaultteam15"
                             )
 
                             var botCreado = false
@@ -288,9 +288,9 @@ fun SecondActivityContent() {
                             // 2️⃣ Rellenar hasta mínimo 6 equipos
                             while (equiposLista.size < 6) {
                                 val logo = if (botCreado) {
-                                    botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
+                                    botLogos.getOrElse(botIndex) { "defaultteam" }
                                 } else {
-                                    botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
+                                    botLogos.getOrElse(botIndex) { "defaultteam" }
                                 }
                                 equiposLista.add(
                                     Equipo(
@@ -306,7 +306,7 @@ fun SecondActivityContent() {
                                 val totalDeseado = siguientePotenciaDe2(equiposLista.size)
 
                                 while (equiposLista.size < totalDeseado) {
-                                    val logo = botLogos.getOrElse(botIndex) { R.drawable.defaultteam }
+                                    val logo = botLogos.getOrElse(botIndex) { "defaultteam" }
                                     equiposLista.add(
                                         Equipo(
                                             nombre = "Bot ${botIndex + 1}",

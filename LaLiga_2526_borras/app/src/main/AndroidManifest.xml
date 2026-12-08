@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
+        android:allowBackup="false"
         android:icon="@mipmap/logo"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/logo_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.LaLiga_borras">
+        android:theme="@style/Theme.LaLiga_borras"
+        tools:ignore="DataExtractionRules">
 
-        <!-- Activity de inicio -->
+        <!-- Menú principal -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -21,12 +21,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Segunda Activity -->
+        <!-- Creación de temporada -->
         <activity
             android:name=".SecondActivity"
             android:exported="false" />
 
-        <!-- Tercera Activity -->
+        <!-- Gestión de temporada -->
         <activity
             android:name=".ThirdActivity"
             android:exported="false" />

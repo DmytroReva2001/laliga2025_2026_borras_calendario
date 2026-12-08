@@ -1,18 +1,15 @@
 package com.example.laliga_borras.elements
 
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.laliga_borras.R
 import com.example.laliga_borras.bd.Equipo
 import com.example.laliga_borras.bd.LigaDatabase
@@ -21,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@Suppress("AssignedValueIsNeverRead")
 @Composable
 fun PartidoCopaCardResponsive(
     db: LigaDatabase,
@@ -28,8 +26,8 @@ fun PartidoCopaCardResponsive(
     onFinalizar: (Int, Int, Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    var golesLocalUI by remember { mutableStateOf(partido.golesPrimerEquipo) }
-    var golesVisitanteUI by remember { mutableStateOf(partido.golesSegundoEquipo) }
+    var golesLocalUI by remember { mutableIntStateOf(partido.golesPrimerEquipo) }
+    var golesVisitanteUI by remember { mutableIntStateOf(partido.golesSegundoEquipo) }
     var editEnabled by remember { mutableStateOf(!partido.jugado) }
 
     var equipoLocal by remember { mutableStateOf<Equipo?>(null) }
@@ -62,8 +60,8 @@ fun PartidoCopaCardResponsive(
     val esFinal = partido.ronda.contains("| Final", ignoreCase = true)
     val mostrarGlobal = !esFinal
 
-    var globalLocal by remember { mutableStateOf(0) }
-    var globalVisitante by remember { mutableStateOf(0) }
+    var globalLocal by remember { mutableIntStateOf(0) }
+    var globalVisitante by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(partido.id, partido.jugado, partido.golesPrimerEquipo, partido.golesSegundoEquipo, partidoEliminatoria) {
 
@@ -175,8 +173,10 @@ fun PartidoCopaCardResponsive(
     )
 }
 
-fun Equipo?.estaDefinido(): Boolean = this != null && nombre != "Por definir" && logo != R.drawable.undefinedteam
-
+fun Equipo?.estaDefinido(): Boolean =
+    this != null &&
+            nombre != "Por definir" &&
+            logo != "undefinedteam"
 @Composable
 fun EquipoCopaCardResponsive(equipo: Equipo?) {
     EquipoMarcador(equipo, R.drawable.undefinedteam, "Por definir")

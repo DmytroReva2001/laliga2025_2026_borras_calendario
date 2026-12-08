@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_borras.EquipoClasificacion
+import com.example.laliga_borras.data.logoResource
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @Composable
 fun TablaClasificacion(
@@ -45,6 +46,7 @@ fun TablaClasificacion(
         contentColor = c.onSurface,
         border = BorderStroke(1.dp, c.outline)
     ) {
+        @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -148,7 +150,7 @@ fun TablaClasificacion(
                                 Arrangement.spacedBy(4.dp)
                         ) {
                             LogoClasificacion(
-                                equipo.logo,
+                                logoResource(equipo.logo),
                                 Modifier.size(23.dp)
                             )
 
@@ -163,13 +165,13 @@ fun TablaClasificacion(
 
                         // Estadísticas
                         listOf(
-                            equipo.PJ,
-                            equipo.V,
-                            equipo.E,
-                            equipo.D,
-                            equipo.GF,
-                            equipo.GC,
-                            equipo.DG
+                            equipo.partidosJugados,
+                            equipo.victorias,
+                            equipo.empates,
+                            equipo.derrotas,
+                            equipo.golesFavor,
+                            equipo.golesContra,
+                            equipo.diferenciaGoles
                         ).forEach { valor ->
 
                             Text(
@@ -183,7 +185,7 @@ fun TablaClasificacion(
 
                         // Puntos
                         Text(
-                            text = equipo.PTS.toString(),
+                            text = equipo.puntos.toString(),
                             modifier = Modifier.weight(1.25f),
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center,

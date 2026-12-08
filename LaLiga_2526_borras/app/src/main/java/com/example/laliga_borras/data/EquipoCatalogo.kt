@@ -2,7 +2,7 @@ package com.example.laliga_borras.data
 
 data class EquipoCatalogo(
     val nombre: String,
-    val logo: Int
+    val logo: String
 )
 
 data class CatalogoEquipos(

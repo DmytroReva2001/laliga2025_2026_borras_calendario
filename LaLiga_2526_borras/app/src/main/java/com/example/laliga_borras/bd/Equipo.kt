@@ -8,9 +8,9 @@ import kotlinx.parcelize.Parcelize
 @Parcelize
 @Entity(tableName = "equipos")
 data class Equipo(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0, // PK para Room
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val nombre: String,
-    val logo: Int,
+    val logo: String,
     var puntos: Int = 0,
     var golesMarcados: Int = 0,
     var golesEncajados: Int = 0,

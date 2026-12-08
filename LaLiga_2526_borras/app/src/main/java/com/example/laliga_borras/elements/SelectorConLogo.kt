@@ -29,7 +29,7 @@ fun LogoClasificacion(logo: Int, modifier: Modifier = Modifier, nombre: String? 
 fun <T> SelectorConLogo(opciones: List<OpcionConLogo<T>>, seleccionado: T?, onSelect: (T) -> Unit) {
     val colors = MaterialTheme.colorScheme
     var abierto by remember { mutableStateOf(false) }
-    var ancho by remember { mutableStateOf(0) }
+    var ancho by remember { mutableIntStateOf(0) }
     val actual = opciones.find { it.id == seleccionado }
     Box(Modifier.fillMaxWidth()) {
         Surface(onClick = { abierto = true }, enabled = opciones.size > 1, modifier = Modifier.fillMaxWidth().onSizeChanged { ancho = it.width }, shape = RoundedCornerShape(10.dp), color = colors.secondary, border = BorderStroke(1.dp, colors.outline)) {
