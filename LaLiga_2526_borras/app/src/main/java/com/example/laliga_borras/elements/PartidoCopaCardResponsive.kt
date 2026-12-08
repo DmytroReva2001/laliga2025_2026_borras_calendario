@@ -1,25 +1,25 @@
 package com.example.laliga_borras.elements
 
 import android.widget.Toast
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.laliga_borras.R
 import com.example.laliga_borras.bd.Equipo
 import com.example.laliga_borras.bd.LigaDatabase
 import com.example.laliga_borras.bd.PartidoCopa
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.laliga_borras.R
 
 @Composable
 fun PartidoCopaCardResponsive(
@@ -116,120 +116,15 @@ fun PartidoCopaCardResponsive(
         }
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(
-                if (esFinal) 180.dp
-                else 210.dp
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // 🔥 BLOQUE GLOBAL (solo eliminatorias, no Final)
-            if (mostrarGlobal) {
+    val textoGlobal = if (!mostrarGlobal) null else if (partido.ronda.contains("Vuelta", true)) {
+        "Global: $globalVisitante - $globalLocal"
+    } else "Global: $globalLocal - $globalVisitante"
 
-                val esVuelta = partido.ronda.contains("Vuelta", true)
-
-                val textoGlobal = if (esVuelta) {
-                    // 🔁 Invertido en Vuelta
-                    "(Global: $globalVisitante - $globalLocal)"
-                } else {
-                    // 🔹 Normal en Ida
-                    "(Global: $globalLocal - $globalVisitante)"
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = textoGlobal,
-                        fontSize = 16.sp,
-                        color = Color.DarkGray
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                EquipoCopaCardResponsive(equipoLocal)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    // Local
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(
-                            onClick = { if (editEnabled) golesLocalUI++ },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
-                                ),
-                                contentDescription = "Sumar"
-                            )
-                        }
-                        Text(text = golesLocalUI.toString(), fontSize = 20.sp)
-                        IconButton(
-                            onClick = { if (editEnabled && golesLocalUI > 0) golesLocalUI-- },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
-                                ),
-                                contentDescription = "Restar"
-                            )
-                        }
-                    }
-
-                    // Visitante
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(
-                            onClick = { if (editEnabled) golesVisitanteUI++ },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
-                                ),
-                                contentDescription = "Sumar"
-                            )
-                        }
-                        Text(text = golesVisitanteUI.toString(), fontSize = 20.sp)
-                        IconButton(
-                            onClick = { if (editEnabled && golesVisitanteUI > 0) golesVisitanteUI-- },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
-                                ),
-                                contentDescription = "Restar"
-                            )
-                        }
-                    }
-                }
-
-                EquipoCopaCardResponsive(equipoVisitante)
-            }
-
-            Button(
-                onClick = {
+    MarcadorPartido(
+        local = golesLocalUI, visitante = golesVisitanteUI, editable = editEnabled,
+        onLocal = { golesLocalUI = it }, onVisitante = { golesVisitanteUI = it },
+        global = textoGlobal,
+        onAccion = {
                     if (editEnabled) {
                         when {
 
@@ -264,16 +159,6 @@ fun PartidoCopaCardResponsive(
                                 ).show()
                             }
 
-                            // No permitir empate en la Final
-                            partido.ronda.contains("| Final", ignoreCase = true) &&
-                                    golesLocalUI == golesVisitanteUI -> {
-                                Toast.makeText(
-                                    context,
-                                    "La Final no puede terminar en empate.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-
                             // Correcto
                             else -> {
                                 onFinalizar(golesLocalUI, golesVisitanteUI, false)
@@ -285,50 +170,14 @@ fun PartidoCopaCardResponsive(
                         editEnabled = true
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (editEnabled) Color(0xFFFFA500) else Color.Gray,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(if (editEnabled) "Finalizar partido" else "Modificar resultado")
-            }
-        }
-    }
+        equipoLocal = { EquipoCopaCardResponsive(equipoLocal) },
+        equipoVisitante = { EquipoCopaCardResponsive(equipoVisitante) }
+    )
 }
 
-fun Equipo?.estaDefinido(): Boolean {
-    return this != null && this.nombre != "Por definir" && this.logo != R.drawable.undefinedteam
-}
+fun Equipo?.estaDefinido(): Boolean = this != null && nombre != "Por definir" && logo != R.drawable.undefinedteam
 
 @Composable
 fun EquipoCopaCardResponsive(equipo: Equipo?) {
-    // Esta tarjeta NO muestra historial de partidos
-    Card(
-        modifier = Modifier
-            .width(100.dp)
-            .height(120.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceAround,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 4.dp)
-        ) {
-            Image(
-                painter = painterResource(id = equipo?.logo ?: R.drawable.undefinedteam),
-                contentDescription = equipo?.nombre,
-                modifier = Modifier.size(50.dp)
-            )
-            Text(
-                text = equipo?.nombre ?: "Por definir",
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    EquipoMarcador(equipo, R.drawable.undefinedteam, "Por definir")
 }

@@ -1,37 +1,16 @@
 package com.example.laliga_borras.elements
 
-import androidx.compose.foundation.Image
+import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.laliga_borras.R
@@ -41,6 +20,7 @@ import com.example.laliga_borras.bd.Partido
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 fun PartidoLigaCardResponsive(
@@ -68,156 +48,29 @@ fun PartidoLigaCardResponsive(
         }
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                EquipoLigaCardResponsive(db, equipoLocal, partido.jornada)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    // Local
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(
-                            onClick = { if (editEnabled) golesLocalUI++ },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
-                                ),
-                                contentDescription = "Sumar"
-                            )
-                        }
-                        Text(text = golesLocalUI.toString(), fontSize = 20.sp)
-                        IconButton(
-                            onClick = { if (editEnabled && golesLocalUI > 0) golesLocalUI-- },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
-                                ),
-                                contentDescription = "Restar"
-                            )
-                        }
-                    }
-
-                    // Visitante
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(
-                            onClick = { if (editEnabled) golesVisitanteUI++ },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.plus else R.drawable.plus_deshabilitado
-                                ),
-                                contentDescription = "Sumar"
-                            )
-                        }
-                        Text(text = golesVisitanteUI.toString(), fontSize = 20.sp)
-                        IconButton(
-                            onClick = { if (editEnabled && golesVisitanteUI > 0) golesVisitanteUI-- },
-                            enabled = editEnabled
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    id = if (editEnabled) R.drawable.menos else R.drawable.menos_deshabilitado
-                                ),
-                                contentDescription = "Restar"
-                            )
-                        }
-                    }
-                }
-
-                EquipoLigaCardResponsive(db, equipoVisitante, partido.jornada)
-            }
-
-            Button(
-                onClick = {
-                    if (editEnabled) {
-                        onFinalizar(golesLocalUI, golesVisitanteUI, false)
-                        editEnabled = false
-                    } else {
-                        onFinalizar(golesLocalUI, golesVisitanteUI, true)
-                        editEnabled = true
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (editEnabled) Color(0xFFFFA500) else Color.Gray,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(if (editEnabled) "Finalizar partido" else "Modificar resultado")
-            }
-        }
-    }
+    MarcadorPartido(
+        local = golesLocalUI, visitante = golesVisitanteUI, editable = editEnabled,
+        onLocal = { golesLocalUI = it }, onVisitante = { golesVisitanteUI = it },
+        onAccion = {
+            onFinalizar(golesLocalUI, golesVisitanteUI, !editEnabled)
+            editEnabled = !editEnabled
+        },
+        equipoLocal = { EquipoLigaCardResponsive(db, equipoLocal, partido.jornada) },
+        equipoVisitante = { EquipoLigaCardResponsive(db, equipoVisitante, partido.jornada) }
+    )
 }
 
 @Composable
 fun EquipoLigaCardResponsive(db: LigaDatabase, equipo: Equipo?, jornadaActual: Int) {
-    Card(
-        modifier = Modifier
-            .width(100.dp)
-            .height(120.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceAround,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 4.dp)
-        ) {
-            Image(
-                painter = painterResource(id = equipo?.logo ?: R.drawable.defaultteam),
-                contentDescription = equipo?.nombre,
-                modifier = Modifier.size(50.dp)
-            )
-            Text(
-                text = equipo?.nombre ?: "Desconocido",
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (equipo != null) {
-                LastThreeMatchesRow(db, equipo.id, jornadaActual)
-            } else {
-                Box(
-                    modifier = Modifier
-                        .height(20.dp)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "NJ", fontSize = 12.sp)
-                }
-            }
-        }
+    EquipoMarcador(equipo, R.drawable.defaultteam, "Desconocido") {
+        if (equipo != null) LastThreeMatchesRow(db, equipo.id, jornadaActual)
+        else HistorialResultados(List(3) { "NJ" })
     }
 }
 
 @Composable
 fun LastThreeMatchesRow(db: LigaDatabase, equipoId: Int, jornadaActual: Int) {
-    var lastThreeResults by remember { mutableStateOf(listOf<String>()) }
+    var lastThreeResults by remember { mutableStateOf(List(3) { "NJ" }) }
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(equipoId, jornadaActual) {
@@ -244,27 +97,45 @@ fun LastThreeMatchesRow(db: LigaDatabase, equipoId: Int, jornadaActual: Int) {
         }
     }
 
+    HistorialResultados(lastThreeResults)
+}
+
+@Composable
+private fun HistorialResultados(resultados: List<String>) {
+    val colors = MaterialTheme.colorScheme
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        lastThreeResults.forEach { res ->
-            val color = when (res) {
-                "V" -> Color(0xFF4CAF50)
-                "E" -> Color(0xFFFFEB3B)
-                "D" -> Color(0xFFF44336)
-                else -> Color.Gray
+        resultados.forEach { res ->
+
+            val fondo = when (res) {
+                "V" -> colorResource(R.color.app_success)
+                "E" -> colorResource(R.color.app_warning)
+                "D" -> colors.error
+                else -> colorResource(R.color.app_disabled)
             }
+
+            val texto = when (res) {
+                "E" -> colors.background
+                "NJ" -> colors.onSurfaceVariant
+                else -> colors.onPrimary
+            }
+
             Box(
                 modifier = Modifier
-                    .size(20.dp)
-                    .background(color),
+                    .size(24.dp)
+                    .background(
+                        fondo,
+                        RoundedCornerShape(4.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = res,
-                    fontSize = 12.sp,
-                    color = Color.Black,
+                    color = texto,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
             }
