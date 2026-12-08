@@ -1,5 +1,5 @@
 
-package com.example.laliga_25_26_borras
+package com.example.laliga_borras
 
 import android.content.Intent
 import android.os.Bundle
@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.lifecycleScope
 import androidx.core.content.ContextCompat
-import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.ui.theme.LigaTheme
+import com.example.laliga_borras.bd.LigaDatabase
+import com.example.laliga_borras.ui.theme.LigaTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
 
                 throw e
 
-            } catch (e: Exception) {
+            } catch (_: Exception) {
 
                 Toast.makeText(
                     this@MainActivity,

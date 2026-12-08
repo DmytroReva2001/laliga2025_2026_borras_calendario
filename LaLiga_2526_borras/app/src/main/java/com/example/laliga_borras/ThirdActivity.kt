@@ -1,8 +1,7 @@
-package com.example.laliga_25_26_borras
+package com.example.laliga_borras
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -22,11 +21,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.Partido
-import com.example.laliga_25_26_borras.bd.PartidoCopa
-import com.example.laliga_25_26_borras.elements.PartidoCopaCardResponsive
-import com.example.laliga_25_26_borras.elements.PartidoLigaCardResponsive
+import com.example.laliga_borras.bd.LigaDatabase
+import com.example.laliga_borras.bd.Partido
+import com.example.laliga_borras.bd.PartidoCopa
+import com.example.laliga_borras.elements.PartidoCopaCardResponsive
+import com.example.laliga_borras.elements.PartidoLigaCardResponsive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

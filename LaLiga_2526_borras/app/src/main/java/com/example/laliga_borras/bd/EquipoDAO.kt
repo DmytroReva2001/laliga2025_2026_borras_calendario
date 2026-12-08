@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras.bd
+package com.example.laliga_borras.bd
 
 import androidx.room.Dao
 import androidx.room.Insert

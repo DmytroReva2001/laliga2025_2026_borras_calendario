@@ -1,10 +1,10 @@
-package com.example.laliga_25_26_borras.ui.theme
+package com.example.laliga_borras.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.colorResource
-import com.example.laliga_25_26_borras.R
+import com.example.laliga_borras.R
 
 @Composable
 fun LigaTheme(

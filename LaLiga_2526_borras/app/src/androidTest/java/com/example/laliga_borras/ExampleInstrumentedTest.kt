@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras
+package com.example.laliga_borras
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.example.laliga_25_26_borras", appContext.packageName)
+        assertEquals("com.example.laliga_borras", appContext.packageName)
     }
 }

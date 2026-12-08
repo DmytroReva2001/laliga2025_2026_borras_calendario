@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras
+package com.example.laliga_borras
 
 import org.junit.Test
 

@@ -7,13 +7,13 @@ plugins {
 }
 
 android {
-    namespace 'com.example.laliga_25_26_borras'
+    namespace 'com.example.laliga_borras'
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId "com.example.laliga_25_26_borras"
+        applicationId "com.example.laliga_borras"
         minSdk 24
         targetSdk 36
         versionCode 1

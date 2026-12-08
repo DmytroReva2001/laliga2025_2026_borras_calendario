@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LaLiga_25-26_borras"
+rootProject.name = "LaLiga_borras"
 include ':app'

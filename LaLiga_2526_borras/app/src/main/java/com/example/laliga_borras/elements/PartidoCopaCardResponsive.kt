@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras.elements
+package com.example.laliga_borras.elements
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -13,13 +13,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.R
-import com.example.laliga_25_26_borras.bd.Equipo
-import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.PartidoCopa
+import com.example.laliga_borras.bd.Equipo
+import com.example.laliga_borras.bd.LigaDatabase
+import com.example.laliga_borras.bd.PartidoCopa
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.laliga_borras.R
 
 @Composable
 fun PartidoCopaCardResponsive(

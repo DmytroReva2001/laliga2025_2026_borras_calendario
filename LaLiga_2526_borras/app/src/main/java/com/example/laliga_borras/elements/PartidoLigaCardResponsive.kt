@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras.elements
+package com.example.laliga_borras.elements
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,10 +34,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.R
-import com.example.laliga_25_26_borras.bd.Equipo
-import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.Partido
+import com.example.laliga_borras.R
+import com.example.laliga_borras.bd.Equipo
+import com.example.laliga_borras.bd.LigaDatabase
+import com.example.laliga_borras.bd.Partido
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

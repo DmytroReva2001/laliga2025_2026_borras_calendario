@@ -1,4 +1,4 @@
-package com.example.laliga_25_26_borras
+package com.example.laliga_borras
 
 import android.app.Activity
 import android.content.Intent
@@ -43,16 +43,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.laliga_25_26_borras.bd.Equipo
-import com.example.laliga_25_26_borras.bd.LigaDatabase
-import com.example.laliga_25_26_borras.bd.PartidoDao
-import com.example.laliga_25_26_borras.dlg.EditarEquipoDlg
+import com.example.laliga_borras.bd.Equipo
+import com.example.laliga_borras.bd.LigaDatabase
+import com.example.laliga_borras.bd.PartidoDao
+import com.example.laliga_borras.dlg.EditarEquipoDlg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import com.example.laliga_25_26_borras.bd.PartidoCopa
-import com.example.laliga_25_26_borras.bd.PartidoCopaDao
+import com.example.laliga_borras.bd.PartidoCopa
+import com.example.laliga_borras.bd.PartidoCopaDao
 
 class SecondActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -421,16 +421,16 @@ private suspend fun generarCalendario(
     val jornadasIda = n - 1
     val partidosPorJornada = n / 2
     val lista = equiposLiga.shuffled().toMutableList()
-    val partidos = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
+    val partidos = mutableListOf<com.example.laliga_borras.bd.Partido>()
 
     for (jornada in 1..jornadasIda) {
-        val partidosJornada = mutableListOf<com.example.laliga_25_26_borras.bd.Partido>()
+        val partidosJornada = mutableListOf<com.example.laliga_borras.bd.Partido>()
         for (i in 0 until partidosPorJornada) {
             val esPar = jornada % 2 == 0
             val local = if (esPar) lista[n - 1 - i] else lista[i]
             val visitante = if (esPar) lista[i] else lista[n - 1 - i]
             partidosJornada.add(
-                com.example.laliga_25_26_borras.bd.Partido(
+                com.example.laliga_borras.bd.Partido(
                     equipoLocalId = local.id,
                     equipoVisitanteId = visitante.id,
                     jornada = jornada
