@@ -2,6 +2,21 @@ package com.example.laliga_borras
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.res.colorResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.laliga_borras.ui.theme.LigaTheme
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -14,8 +29,6 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -42,9 +55,15 @@ class ThirdActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val transparent = ContextCompat.getColor(this, R.color.app_system_bars)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(transparent),
+            navigationBarStyle = SystemBarStyle.dark(transparent)
+        )
         db = LigaDatabase.getDatabase(this)
 
         setContent {
+            LigaTheme {
             ThirdActivityContent(
                 db = db,
                 onSalir = {
@@ -52,6 +71,7 @@ class ThirdActivity : ComponentActivity() {
                     finish()
                 }
             )
+            }
         }
     }
 }
@@ -63,6 +83,7 @@ fun ThirdActivityContent(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
 
     var itemsDropdown by remember { mutableStateOf<List<DropdownItem>>(emptyList()) }
     var partidosMostrados by remember { mutableStateOf<List<Any>>(emptyList()) }
@@ -191,18 +212,21 @@ fun ThirdActivityContent(
         refreshPartidos(nuevoItem)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Image(
             painter = painterResource(id = R.drawable.laliga),
-            contentDescription = "Fondo LaLiga",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.Center)
+                .fillMaxWidth(0.85f).fillMaxHeight(0.75f),
+            contentScale = ContentScale.Fit,
+            alpha = 0.23f
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
@@ -212,7 +236,8 @@ fun ThirdActivityContent(
                 Text(
                     text = "Temporada",
                     fontSize = 30.sp,
-                    color = Color.Black
+                    color = colors.onBackground,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -222,108 +247,93 @@ fun ThirdActivityContent(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.Top
             ) {
-                // Dropdown de jornadas y rondas
-                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                // Selector de jornadas y rondas
+                val disabled = colorResource(R.color.app_disabled)
+                val disabledText = colorResource(R.color.app_disabled_text)
+                val arrowColors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = colors.secondary,
+                    contentColor = colors.onSecondary,
+                    disabledContainerColor = disabled,
+                    disabledContentColor = disabledText
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilledIconButton(
+                        onClick = { moverSeleccion(-1) },
+                        enabled = itemsDropdown.isNotEmpty() && !esPrimero,
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = arrowColors
                     ) {
-
-                        // ⬅️ Flecha izquierda
-                        IconButton(
-                            onClick = { moverSeleccion(-1) },
-                            enabled = !esPrimero
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.flechaizq),
-                                contentDescription = "Anterior",
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .alpha(if (esPrimero) 0.3f else 1f)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Anterior")
+                    }
+                    Box(Modifier.weight(1f)) {
+                        OutlinedButton(
+                            onClick = { expanded = true },
+                            enabled = itemsDropdown.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, colors.outline),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = colors.secondary,
+                                contentColor = colors.onSecondary
                             )
+                        ) {
+                            LogoCompeticion(selectedItem)
+                            Spacer(Modifier.width(6.dp))
+                            TextoCompeticion(
+                                item = selectedItem,
+                                modifier = Modifier.weight(1f),
+                                seleccionado = true
+                            )
+                            Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp))
                         }
-
-                        // 🔽 Botón dropdown central
-                        Box(modifier = Modifier.weight(1f)) {
-
-                            Button(
-                                onClick = { expanded = true },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.LightGray,
-                                    contentColor = Color.Black
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 480.dp),
+                            containerColor = colors.surface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, colors.outline),
+                            tonalElevation = 0.dp
+                        ) {
+                            itemsDropdown.forEach { item ->
+                                val seleccionado = item == selectedItem
+                                DropdownMenuItem(
+                                    modifier = Modifier.background(
+                                        if (seleccionado) colors.secondary else colors.surface
+                                    ),
+                                    leadingIcon = { LogoCompeticion(item) },
+                                    text = {
+                                        TextoCompeticion(
+                                            item = item,
+                                            seleccionado = seleccionado
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (seleccionado) Icon(Icons.Default.Check, "Seleccionado", tint = colors.tertiary)
+                                    },
+                                    onClick = {
+                                        selectedItem = item
+                                        expanded = false
+                                        refreshPartidos(item)
+                                    }
                                 )
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Image(
-                                        painter = painterResource(id = iconoDropdown(selectedItem)),
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .padding(end = 8.dp)
-                                    )
-                                    Text(
-                                        text = when (selectedItem) {
-                                            is DropdownItem.Jornada ->
-                                                "Jornada ${(selectedItem as DropdownItem.Jornada).numero}"
-                                            is DropdownItem.Ronda ->
-                                                (selectedItem as DropdownItem.Ronda).nombre
-                                        }
-                                    )
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 700.dp)
-                            ) {
-                                itemsDropdown.forEach { item ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Image(
-                                                    painter = painterResource(id = iconoDropdown(item)),
-                                                    contentDescription = null,
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .padding(end = 8.dp)
-                                                )
-                                                Text(
-                                                    text = when (item) {
-                                                        is DropdownItem.Jornada -> "Jornada ${item.numero}"
-                                                        is DropdownItem.Ronda -> item.nombre
-                                                    }
-                                                )
-                                            }
-                                        },
-                                        onClick = {
-                                            selectedItem = item
-                                            expanded = false
-                                            refreshPartidos(item)
-                                        }
-                                    )
-                                }
                             }
                         }
-
-                        // ➡️ Flecha derecha
-                        IconButton(
-                            onClick = { moverSeleccion(1) },
-                            enabled = !esUltimo
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.flechader),
-                                contentDescription = "Siguiente",
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .alpha(if (esUltimo) 0.3f else 1f)
-                            )
-                        }
+                    }
+                    FilledIconButton(
+                        onClick = { moverSeleccion(1) },
+                        enabled = itemsDropdown.isNotEmpty() && !esUltimo,
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = arrowColors
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, "Siguiente")
                     }
                 }
 
@@ -331,12 +341,13 @@ fun ThirdActivityContent(
 
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 12.dp)
                 ) {
                     items(partidosMostrados, key = {
                         when (it) {
-                            is Partido -> it.id
-                            is PartidoCopa -> it.id
+                            is Partido -> "liga_${it.id}"
+                            is PartidoCopa -> "copa_${it.id}"
                             else -> it.hashCode()
                         }
                     }) { partido ->
@@ -597,23 +608,26 @@ fun ThirdActivityContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 60.dp),
+                    .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ) {
-                Button(
+                OutlinedButton(
                     onClick = onSalir,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        contentColor = Color.White
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary
                     ),
                     modifier = Modifier.weight(1f).height(50.dp)
                 ) { Text("Salir") }
 
                 Button(
                     onClick = { context.startActivity(Intent(context, ClasificacionActivity::class.java)) },
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF0066CC),
-                        contentColor = Color.White
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
                     ),
                     modifier = Modifier.weight(1f).height(50.dp)
                 ) { Text("Clasificación") }
@@ -806,10 +820,65 @@ fun iconoDropdown(item: DropdownItem): Int {
     return when (item) {
         is DropdownItem.Jornada -> R.drawable.iconlaliga
         is DropdownItem.Ronda -> {
-            if (item.nombre == "Supercopa | Final" || item.nombre == "Supercopa | Semifinales")
+            if (item.nombre.startsWith("Supercopa"))
                 R.drawable.iconsupercopa
             else
                 R.drawable.iconcopa
         }
+    }
+}
+
+
+@Composable
+private fun TextoCompeticion(
+    item: DropdownItem,
+    modifier: Modifier = Modifier,
+    seleccionado: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    val (titulo, subtitulo) = when (item) {
+        is DropdownItem.Jornada -> "Jornada ${item.numero}" to ""
+        is DropdownItem.Ronda -> {
+            val partes = item.nombre.split('|').map { it.trim() }
+                .filter { it.isNotEmpty() }
+            (partes.firstOrNull() ?: item.nombre) to
+                partes.drop(1).joinToString(" · ")
+        }
+    }
+
+    Column(modifier = modifier) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Medium,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (subtitulo.isNotEmpty()) {
+            Text(
+                text = subtitulo,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun LogoCompeticion(item: DropdownItem) {
+    Surface(
+        modifier = Modifier.size(36.dp),
+        shape = RoundedCornerShape(6.dp),
+        color = colorResource(R.color.white)
+    ) {
+        Image(
+            painter = painterResource(iconoDropdown(item)),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().padding(3.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
